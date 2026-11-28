@@ -27,7 +27,7 @@ void main() {
       final scheme = entry.value.colorScheme;
 
       test('primary is the club orange with black on-primary', () {
-        expect(scheme.primary, const Color(0xFFF89829));
+        expect(scheme.primary, const Color(0xFFFF8030));
         expect(scheme.onPrimary, const Color(0xFF000000));
         expect(_contrast(scheme.primary, scheme.onPrimary), greaterThan(7));
       });

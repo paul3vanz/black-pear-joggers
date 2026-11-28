@@ -12,6 +12,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/ui/admin_only.dart';
 import '../../../core/ui/offline_banner.dart';
 import '../../../core/util/clock.dart';
+import '../../achievements/ui/check_in_card.dart';
 import '../../membership/ui/membership_providers.dart';
 import '../../events/logic/event_summary.dart';
 import '../../groups/data/group_dtos.dart';
@@ -246,6 +247,7 @@ class _RunsScreenState extends ConsumerState<RunsScreen> {
                   : 'Offline — showing saved runs',
             ),
           ),
+        const CheckInPrompts(),
         const PacePromptCard(),
         if (view == RunsView.mine)
           const _MyRunsCaption()

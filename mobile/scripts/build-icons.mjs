@@ -12,7 +12,7 @@ const sharp = require('sharp');
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'icon');
 
 const SIZE = 1024;
-const ORANGE = '#ff7e32';
+const ORANGE = '#ff8030';
 const STRIPE = 120; // width of each of the three stripes (orange centre, white either side)
 const BADGE_IOS = 0.74; // badge diameter as a fraction of the iOS icon
 const BADGE_ANDROID = 0.58; // must sit inside Android's circular safe zone (~66%)

@@ -260,3 +260,23 @@ group_messages   id, club_id, group_id, member_id, body, created_at, edited_at?,
 There's one thread per `session_group`. The app fetches it with a `?since=` delta
 and polls while the thread is open, and push covers new messages otherwise. We
 don't need websockets.
+
+## Check-ins, thanks and achievements (D143-D148)
+
+```
+session_check_ins     id, club_id, session_id, member_id, group_id?, session_date, attended, led, source('member'),
+                      confirmed_at                                              unique(session_id, member_id)
+leader_thanks         id, club_id, session_id, from_member_id, leader_member_id, message?   unique(session, from, leader)
+achievements          id, club_id, code, name, description, category, badge, level?, rule, params json?, claimable,
+                      repeats('once','yearly','per_event','always'), requires json?, sort_order, active, deleted_at?
+                                                                                unique(club_id, code)
+member_achievements   id, club_id, member_id, achievement_id, award_key, submission_id?, source('app','member'),
+                      earned_at, event_name?, event_date?, finish_time_s?, results_url?, notes?, celebrated_at?, deleted_at?
+                                                                                unique(member_id, achievement_id, award_key)
+```
+
+- **The RSVP is not attendance.** `session_attendees` says who means to come; `session_check_ins` says who confirmed they came
+  (D143). Counts and badges only ever read check-ins with `attended` true on runs that still exist.
+- **Definitions and awards are separate** (D144). A definition's `rule` + `params` say how it is earned; the server's
+  `AchievementEngine` is the only writer of awards. `award_key` makes each award idempotent (see the migration's comment).
+- All four tables are in `AccountDeletion` (thanks in both directions).

@@ -445,3 +445,111 @@ class StandardsCache extends Table {
   @override
   Set<Column<Object>> get primaryKey => {clubId};
 }
+
+/// The caller's "Did you make it?" answers (D143), one row per run. `pending`
+/// means the PUT is not confirmed yet; it is re-sent like [MyAttendance].
+@DataClassName('CheckInRow')
+class CheckIns extends Table {
+  TextColumn get sessionId => text()();
+  IntColumn get clubId => integer()();
+  BoolColumn get attended => boolean()();
+  TextColumn get groupId => text().nullable()();
+  BoolColumn get led => boolean().withDefault(const Constant(false))();
+
+  /// Comma-separated member ids of the leaders this member has thanked (D146).
+  TextColumn get thankedLeaderIds => text().withDefault(const Constant(''))();
+  BoolColumn get pending => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {sessionId};
+}
+
+/// The club's achievement catalogue (D144), replaced on every refresh.
+@DataClassName('AchievementDef')
+class AchievementDefs extends Table {
+  TextColumn get id => text()();
+  IntColumn get clubId => integer()();
+  TextColumn get code => text()();
+  TextColumn get name => text()();
+  TextColumn get description => text()();
+
+  /// `participation` | `distance` | `exploration` | `contribution`.
+  TextColumn get category => text()();
+
+  /// Glyph key drawn inside the category frame (`shoe`, `road`...).
+  TextColumn get badge => text()();
+  TextColumn get level => text().nullable()();
+  TextColumn get rule => text()();
+
+  /// The rule's target count, for progress ("7 of 10"), when it has one.
+  IntColumn get target => integer().nullable()();
+  BoolColumn get claimable => boolean()();
+
+  /// `once` | `yearly` | `per_event` | `always`.
+  TextColumn get repeat => text()();
+
+  /// Comma-separated fields a claim must carry (`eventName`).
+  TextColumn get requires => text().withDefault(const Constant(''))();
+  IntColumn get sortOrder => integer()();
+  BoolColumn get active => boolean()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// The caller's earned achievements (D144). [celebratedAt] null = the pop-up
+/// has not been shown yet; [celebrationSynced] false = the server has not been
+/// told it was shown (retried, so other devices don't show it again).
+@DataClassName('MyAchievement')
+class MyAchievements extends Table {
+  TextColumn get id => text()();
+  IntColumn get clubId => integer()();
+  TextColumn get achievementId => text()();
+
+  /// `app` | `member`.
+  TextColumn get source => text()();
+  DateTimeColumn get earnedAt => dateTime()();
+
+  /// The year of a yearly award ("2026").
+  TextColumn get period => text().nullable()();
+  TextColumn get eventName => text().nullable()();
+
+  /// `yyyy-MM-dd`.
+  TextColumn get eventDate => text().nullable()();
+  IntColumn get finishTimeS => integer().nullable()();
+  TextColumn get resultsUrl => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get celebratedAt => dateTime().nullable()();
+  BoolColumn get celebrationSynced =>
+      boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Claims made offline (D145), sent when back online. The body is the POST's
+/// JSON; [id] is its client UUID, so a replay is safe.
+@DataClassName('PendingClaim')
+class PendingClaims extends Table {
+  TextColumn get id => text()();
+  IntColumn get clubId => integer()();
+  TextColumn get bodyJson => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Small JSON documents for achievements (D144): `stats:<clubId>` (the caller's
+/// counts) and `member:<clubId>:<memberId>` (another member's collection), so
+/// those screens render offline from the last copy.
+@DataClassName('AchievementCacheRow')
+class AchievementCache extends Table {
+  TextColumn get key => text()();
+  TextColumn get bodyJson => text()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}

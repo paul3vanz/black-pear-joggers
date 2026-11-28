@@ -15,6 +15,7 @@ import 'package:bpj/features/profile/ui/profile_screen.dart';
 import 'package:bpj/features/profile/ui/run_preferences_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bpj/features/achievements/data/achievements_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_api.dart';
@@ -73,6 +74,9 @@ void main() {
           ),
           runPreferencesRepositoryProvider.overrideWithValue(
             RunPreferencesRepository(db, dio),
+          ),
+          achievementsRepositoryProvider.overrideWithValue(
+            AchievementsRepository(db, dio),
           ),
           activeClubIdProvider.overrideWithValue(1),
           activeSubProvider.overrideWithValue('test|sub'),

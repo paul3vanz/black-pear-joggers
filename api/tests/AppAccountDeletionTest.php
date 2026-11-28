@@ -120,6 +120,14 @@ class AppAccountDeletionTest extends AppProfilesBase
 
         // Blocks and reports, in both directions.
         $other = $this->leaderB->id;
+        // Check-ins, thanks both ways, badges (D143-D146).
+        \App\Models\SessionCheckIn::create(['club_id' => $c, 'session_id' => $session->id, 'member_id' => $m->id, 'session_date' => '2026-10-19', 'attended' => true]);
+        \App\Models\LeaderThanks::create(['club_id' => $c, 'session_id' => $session->id, 'from_member_id' => $m->id, 'leader_member_id' => $other]);
+        \App\Models\LeaderThanks::create(['club_id' => $c, 'session_id' => $session->id, 'from_member_id' => $other, 'leader_member_id' => $m->id]);
+        \App\Models\MemberAchievement::create(['club_id' => $c, 'member_id' => $m->id, 'achievement_id' => \App\Models\Achievement::firstOrCreate(['club_id' => $c, 'code' => 'first_session'],
+                ['name' => 'First', 'description' => 'd', 'category' => 'participation', 'badge' => 'shoe', 'rule' => 'attended_sessions'])->id,
+            'award_key' => 'once', 'source' => 'app', 'earned_at' => Carbon::now()]);
+
         \App\Models\MemberBlock::create(['club_id' => $c, 'blocker_member_id' => $m->id, 'blocked_member_id' => $other]);
         \App\Models\MemberBlock::create(['club_id' => $c, 'blocker_member_id' => $other, 'blocked_member_id' => $m->id]);
         \App\Models\ContentReport::create(['club_id' => $c, 'reporter_member_id' => $m->id, 'reported_member_id' => $other, 'kind' => 'profile', 'reason' => 'spam']);
@@ -242,7 +250,7 @@ class AppAccountDeletionTest extends AppProfilesBase
         $this->assertSame('', (string) $this->response->getContent());
 
         foreach (['member_preferences', 'member_series_prefs', 'notification_preferences', 'notifications', 'member_profiles',
-            'member_photos', 'post_receipts', 'post_comments', 'post_thread_states', 'leader_messages', 'leader_thread_states', 'leader_thread_members', 'group_messages', 'group_thread_states', 'session_attendees', 'session_group_leaders'] as $table) {
+            'member_photos', 'post_receipts', 'post_comments', 'post_thread_states', 'leader_messages', 'leader_thread_states', 'leader_thread_members', 'group_messages', 'group_thread_states', 'session_attendees', 'session_group_leaders', 'session_check_ins', 'member_achievements'] as $table) {
             $this->assertSame(0, $this->rowsFor($table, 'member_id', $id), $table);
         }
 

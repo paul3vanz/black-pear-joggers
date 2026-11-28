@@ -136,6 +136,11 @@ class AccountDeletion
         DB::table('member_blocks')->where('blocker_member_id', $memberId)->orWhere('blocked_member_id', $memberId)->delete();
         DB::table('content_reports')->where('reporter_member_id', $memberId)->orWhere('reported_member_id', $memberId)->delete();
 
+        // "Did you make it?", thanks they gave or got, their badges (D143-D146).
+        DB::table('session_check_ins')->where('member_id', $memberId)->delete();
+        DB::table('leader_thanks')->where('from_member_id', $memberId)->orWhere('leader_member_id', $memberId)->delete();
+        DB::table('member_achievements')->where('member_id', $memberId)->delete();
+
         // What they had and read of club updates.
         DB::table('post_receipts')->where('member_id', $memberId)->delete();
 

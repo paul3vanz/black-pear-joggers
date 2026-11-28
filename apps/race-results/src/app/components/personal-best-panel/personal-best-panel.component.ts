@@ -179,7 +179,7 @@ export class PersonalBestPanelComponent implements OnChanges, AfterViewInit {
                     backgroundColor: '#fff',
                     yAxisID: 'rankings',
                 }),
-                this.createDataSet(chartData5K, '5K', '#f89829'),
+                this.createDataSet(chartData5K, '5K', '#ff8030'),
                 this.createDataSet(chartData10K, '10K', '#ccc'),
                 this.createDataSet(chartDataHM, 'Half Marathon', '#999'),
                 this.createDataSet(chartDataMar, 'Marathon', '#000'),

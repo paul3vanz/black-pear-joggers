@@ -243,6 +243,18 @@ $router->group(['middleware' => 'auth', 'prefix' => 'app'], function ($router) {
 
         // Phase 9: club standards (BPJ scheme, not club-scoped data)
         $router->get('standards', 'AppStandardsController@index');
+
+        // D143-D146: "Did you make it?", thanking leaders, achievements
+        $router->put('sessions/{sessionId}/check-in', 'AppCheckInController@update');
+        $router->get('check-ins', 'AppCheckInController@index');
+        $router->post('sessions/{sessionId}/thanks', 'AppCheckInController@thank');
+        $router->get('thanks', 'AppCheckInController@received');
+        $router->get('achievements', 'AppAchievementController@index');
+        $router->get('achievements/mine', 'AppAchievementController@mine');
+        $router->post('achievements/mine', 'AppAchievementController@store');
+        $router->post('achievements/mine/celebrated', 'AppAchievementController@celebrated');
+        $router->delete('achievements/mine/{id}', 'AppAchievementController@destroy');
+        $router->get('members/{memberId}/achievements', 'AppAchievementController@member');
     });
 });
 

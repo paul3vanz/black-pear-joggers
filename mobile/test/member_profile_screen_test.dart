@@ -11,6 +11,7 @@ import 'package:bpj/features/safety/data/safety_repository.dart';
 import 'package:bpj/features/updates/ui/updates_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bpj/features/achievements/data/achievements_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -73,6 +74,9 @@ void main() {
           ),
           // The report/block menu reads the blocked list from the cache.
           safetyRepositoryProvider.overrideWithValue(SafetyRepository(db, dio)),
+          achievementsRepositoryProvider.overrideWithValue(
+            AchievementsRepository(db, dio),
+          ),
           activeClubIdProvider.overrideWithValue(1),
           activeSubProvider.overrideWithValue('test|sub'),
           ownMemberIdProvider.overrideWithValue('me'),

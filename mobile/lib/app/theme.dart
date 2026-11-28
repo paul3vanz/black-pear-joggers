@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
-/// BPJ brand palette. Club colours are white, black and orange (D51): the orange is the
-/// club website's `#f89829`, everything else is a neutral black-to-grey scale (no browns).
+/// BPJ brand palette. Club colours are white, black and orange (D51): the orange is
+/// Pantone 1575 C, `#FF8030` (D149); everything else is a neutral black-to-grey scale (no browns).
 abstract final class BpjColors {
   /// The brand orange (bpj.org.uk).
-  static const orange = Color(0xFFF89829);
+  static const orange = Color(0xFFFF8030);
 
   /// Darker orange for orange *text* on white, where [orange] itself is too light
-  /// (4.9:1 contrast instead of 2.2:1).
-  static const orangeText = Color(0xFFB56406);
+  /// ([orange] is only 2.5:1 on white; this is 4.6:1, WCAG AA).
+  static const orangeText = Color(0xFFC94E00);
 
   /// Pale orange tint for containers / selected chips in the light theme.
-  static const orangeTint = Color(0xFFFDE4C7);
+  static const orangeTint = Color(0xFFFFE4D3);
 
   /// Deep orange-tinted container for the dark theme.
-  static const orangeDeep = Color(0xFF5C3407);
+  static const orangeDeep = Color(0xFF6C2C05);
 
   // Neutral scale, black to white.
   static const black = Color(0xFF000000);
@@ -221,10 +221,10 @@ class RunFeedColors extends ThemeExtension<RunFeedColors> {
   final Color hiddenText;
 
   static const dark = RunFeedColors(
-    followingOutline: Color(0xFF8A5A1E),
-    bannerFill: Color(0xFF1A1308),
-    bannerBorder: Color(0xFF8A5A1E),
-    bannerText: Color(0xFFE8D5BC),
+    followingOutline: Color(0xFFA2541F),
+    bannerFill: Color(0xFF26170A),
+    bannerBorder: Color(0xFFA2541F),
+    bannerText: Color(0xFFEDD6C5),
     hiddenFill: Color(0xFF121212),
     hiddenBorder: Color(0xFF232323),
     hiddenText: Color(0xFF8F8F8F),
@@ -232,7 +232,7 @@ class RunFeedColors extends ThemeExtension<RunFeedColors> {
 
   static const light = RunFeedColors(
     followingOutline: BpjColors.orangeText,
-    bannerFill: Color(0xFFFFF6EA),
+    bannerFill: Color(0xFFFFF3EA),
     bannerBorder: BpjColors.orangeText,
     bannerText: BpjColors.orangeDeep,
     hiddenFill: BpjColors.neutral100,

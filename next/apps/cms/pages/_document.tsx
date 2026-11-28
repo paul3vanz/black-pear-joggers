@@ -78,11 +78,11 @@ export default class CustomDocument extends Document<{
             href="/favicon-16x16.png"
           />
           <link rel="manifest" href="/site.webmanifest" />
-          <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#f89829" />
+          <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#ff8030" />
           <link rel="shortcut icon" href="/favicon.ico" />
-          <meta name="msapplication-TileColor" content="#f89829" />
+          <meta name="msapplication-TileColor" content="#ff8030" />
           <meta name="msapplication-config" content="/browserconfig.xml" />
-          <meta name="theme-color" content="#f89829" />
+          <meta name="theme-color" content="#ff8030" />
         </Head>
         <body>
           <Main />

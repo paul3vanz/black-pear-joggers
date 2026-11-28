@@ -358,6 +358,64 @@ final rows = <String, List<Map<String, Object?>>>{
       'fetched_at': t0,
     },
   ],
+  // v16 (D143-D148): check-ins and achievements.
+  'check_ins': [
+    {
+      'session_id': 'ses_100',
+      'club_id': 1,
+      'attended': 1,
+      'group_id': 'grp_a',
+      'led': 0,
+      'thanked_leader_ids': 'mem_lead',
+      'pending': 0,
+      'updated_at': t0,
+    },
+  ],
+  'achievement_defs': [
+    {
+      'id': 'ach_1',
+      'club_id': 1,
+      'code': 'sessions_10',
+      'name': '10 club runs',
+      'description': 'Made it to 10 BPJ club runs.',
+      'category': 'participation',
+      'badge': 'shoe',
+      'level': '10',
+      'rule': 'attended_sessions',
+      'target': 10,
+      'claimable': 0,
+      'repeat': 'once',
+      'requires': '',
+      'sort_order': 10,
+      'active': 1,
+    },
+  ],
+  'my_achievements': [
+    {
+      'id': 'ma_1',
+      'club_id': 1,
+      'achievement_id': 'ach_1',
+      'source': 'app',
+      'earned_at': t0,
+      'celebrated_at': t0,
+      'celebration_synced': 1,
+    },
+  ],
+  'pending_claims': [
+    {
+      'id': 'claim_1',
+      'club_id': 1,
+      'body_json': j({'id': 'claim_1', 'achievementIds': ['ach_2']}),
+      'created_at': t0,
+    },
+  ],
+  'achievement_cache': [
+    {
+      'key': 'stats:1',
+      'body_json': j({'sessionsAttended': 10}),
+      'fetched_at': t0,
+    },
+  ],
   'group_messages': [
     {
       'id': 'msg_1',

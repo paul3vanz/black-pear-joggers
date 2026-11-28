@@ -35,6 +35,11 @@ const notificationCategories = <NotificationCategory>[
     'Runs that need a leader',
   ),
   NotificationCategory('group_messages', 'Group messages', 'Group chat'),
+  NotificationCategory(
+    'thanks',
+    'Thank-yous',
+    'When a member thanks you for leading a run',
+  ),
 ];
 
 const defaultNotificationCategory = 'club_updates';

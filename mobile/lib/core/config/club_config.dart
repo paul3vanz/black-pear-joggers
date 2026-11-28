@@ -40,8 +40,8 @@ class ClubConfig {
     contactUrl: Uri.parse('https://bpj.org.uk/contact?reason=website'),
     privacyPolicyUrl: Uri.parse('https://bpj.org.uk/privacy-policy'),
     logoAsset: 'assets/images/logo.png',
-    primary: const Color(0xFFF89829),
-    seed: const Color(0xFFF89829),
+    primary: const Color(0xFFFF8030),
+    seed: const Color(0xFFFF8030),
   );
 }
 

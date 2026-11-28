@@ -2,5 +2,5 @@
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
     <!-- Club orange: tints the notification small icon (D112). -->
-    <color name="notification_accent">#F89829</color>
+    <color name="notification_accent">#FF8030</color>
 </resources>

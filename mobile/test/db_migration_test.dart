@@ -571,12 +571,14 @@ void main() {
     expect((row.mode, row.usuallyComes), ('hide', false));
   });
 
-  test('a fresh database is created at schema v15', () async {
+  test('a fresh database is created at schema v16', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
     await db.customSelect('SELECT 1').get();
     expect(await db.select(db.sessions).get(), isEmpty);
     expect(await db.select(db.seriesFollows).get(), isEmpty);
+    expect(await db.select(db.checkIns).get(), isEmpty);
+    expect(await db.select(db.myAchievements).get(), isEmpty);
   });
 }

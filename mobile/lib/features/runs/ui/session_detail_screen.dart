@@ -7,6 +7,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/util/open_link.dart';
 import '../../events/ui/events_section.dart';
 import '../../events/ui/race_section.dart';
+import '../../achievements/ui/check_in_card.dart';
 import '../../groups/ui/group_access.dart';
 import '../../groups/ui/group_format.dart' show routeUri;
 import '../../members/ui/member_avatar.dart';
@@ -140,6 +141,8 @@ class _Body extends ConsumerWidget {
                   usesPaceGroups(session.groupMode) ||
                   isEveryoneMode(session.groupMode),
             ),
+          // "Did you make it?" (D143): from the start of the run for a week.
+          CheckInCard(session: session),
           if (venue != null) ...[
             _InfoRow(
               icon: Icons.place_outlined,

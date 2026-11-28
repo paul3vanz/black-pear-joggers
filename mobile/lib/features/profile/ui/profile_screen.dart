@@ -12,6 +12,7 @@ import '../../../core/config/club_config.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/util/open_link.dart';
 import '../../../core/util/relative_time.dart';
+import '../../achievements/ui/my_achievements_tile.dart';
 import '../../auth/ui/account_switcher.dart';
 import '../../groups/data/run_preferences_repository.dart';
 import '../../members/ui/my_card_tile.dart';
@@ -150,6 +151,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
         const SizedBox(height: 16),
         const MyProfileCardTile(),
+        const MyAchievementsTile(),
         // Club standards (Phase 9b): the Bronze to Platinum targets.
         Card(
           child: ListTile(

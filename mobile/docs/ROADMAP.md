@@ -228,7 +228,7 @@ API (D47-D50, see the "Update (2026-10-13)" contract section):
       pick-a-group nudge, 12-hour times in server text; one manual SQL file (`2026_10_runs_v2.sql`)
 
 App:
-- [x] Palette: club orange #f89829 on black/white/grey (D51); website link first in Profile links
+- [x] Palette: club orange (#FF8030 since D149) on black/white/grey (D51); website link first in Profile links
 - [x] 12-hour times everywhere, optional duration in editors, series image above run cards (cached)
 - [x] Runs: hide "You're going" when leading; note on the group list that other pace groups are confirmed at the start (D55)
 - [x] Prompt to pick a group after "I'm coming" (D55, app half of D50)
@@ -420,6 +420,29 @@ Decisions D132-D135. Contract: "Update (2026-11-17)" in [api-contract.md](api-co
   - [ ] Host: run `php artisan app:backfill-event-regions 1 --dry-run`, then without `--dry-run` (needs outbound HTTPS to api.postcodes.io)
 - [x] Seen-by order Read > Delivered > Not yet, website-only members shown as "Not on the app" (D137, API `hasApp`)
 - [ ] Real-device check of all of the above; check the GB outline looks right
+
+## Phase 10: achievements, attendance and recognition
+
+Decisions D143-D148. Contract: "Achievements, check-ins and thanks" in [api-contract.md](api-contract.md).
+
+**10a: foundations (built 2026-11-28)**
+- [x] API: `session_check_ins`, `leader_thanks`, `achievements`, `member_achievements` (one migration, seeds the catalogue);
+      `AchievementEngine` (rules + triggers, idempotent awards), `app:seed-achievements`, check-in / thanks / achievements endpoints,
+      `thanks` notification category, account deletion; PHPUnit `AppAchievementsTest`
+- [x] App: Drift v16, `AchievementsRepository` (offline check-ins and claims, celebration marks), "Did you make it?" on the run
+      page and the Runs tab, thank-your-leader sheet, My achievements (collection, progress, thank-yous), Add an achievement,
+      badges on member profiles, Profile tile, celebration pop-up with confetti, 18 SVG badge parts
+- [ ] Host: run migration `2026_11_28_090000_create_achievements_and_check_ins_tables` **before deploying the API**
+- [ ] Real-device check (celebration with TalkBack and reduced motion, offline check-in, two devices celebrating once)
+- [x] Badge and club orange: Pantone 1575 C, #FF8030, everywhere (D149); shades recalculated from it (D150)
+- [ ] Deferred: whether a "no" should take back attendance badges (D144)
+
+**10b: next**
+- [ ] Committee: record volunteering / helpers (raises `volunteer_activity_recorded`), switch achievements on and off in the app
+- [ ] Leadership confirmed without a check-in (raise `group_leadership_confirmed` when a past run is closed)
+- [ ] Club challenges (e.g. "every Monday in March"): a new rule over check-ins
+- [ ] Historical import: past results (`performances`) to distance firsts, past leading from `session_group_leaders`, run as a
+      dry-run command first; never assume the old data is complete
 
 ## Backlog
 

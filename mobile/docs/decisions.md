@@ -324,7 +324,7 @@ before the start (not before 08:00); and a group added after that point nudges p
 pace (people with a usual pace already get `group_matches`). Nothing is sent when no groups exist yet; the run
 page says groups will be confirmed at the start.
 
-**D51 — Palette: club orange `#f89829` on black/white/grey, no browns (2026-10-13).**
+**D51 — Palette: club orange (now `#FF8030`, D149) on black/white/grey, no browns (2026-10-13).**
 Primary is the website's orange; the old brown tones become neutral black-to-grey. Orange is for actions and
 highlights, not large fills.
 
@@ -346,8 +346,8 @@ loses focus.
 
 **D54 — Palette is a hand-written `ColorScheme`, orange text uses a darker shade (2026-10-13).**
 `ColorScheme.fromSeed` from orange tints every surface brown, so light and dark schemes are spelled out (neutral
-greys, `#f89829` primary with black on-primary). Orange on white is only 2.2:1, so text buttons and focused field
-borders use `#b56406` in the light theme (orange itself in dark); orange fills (buttons, selected nav item,
+greys, orange primary with black on-primary). Orange on white is only 2.2:1, so text buttons and focused field
+borders use `#c94e00` (since D150; was a darker orange) in the light theme (orange itself in dark); orange fills (buttons, selected nav item,
 segmented buttons, badges, switches) carry black text. A test checks the contrast pairs and that surfaces are
 neutral.
 
@@ -787,7 +787,7 @@ lettering is far smaller, so the rule needs no coordinates. The outline is thick
 survives at 24 px, cropped, centred with 12% padding and area-averaged down to 24/36/48/72/96 px as pure white with
 coverage in alpha. The large icon is the logo with the white corners made transparent (background found by flood
 fill from the border, rim pixels get alpha from their darkness). The colour is a manifest/`@color/notification_accent`
-(`#F89829`) and the same orange is passed to notifications the app builds; `res/raw/keep.xml` stops release resource
+(the club orange, `#FF8030` since D149) and the same orange is passed to notifications the app builds; `res/raw/keep.xml` stops release resource
 shrinking from removing `ic_notification_large`, which only Dart refers to. Re-run the script if the logo changes.
 
 **D113 — Leader roster, role sheet and step-down details (2026-10-17).**
@@ -1150,3 +1150,79 @@ club (reason not recorded). The rule lives only in the API: `ThreadAccess::CLOSE
 drift apart. The app just follows the `closed` flag; its "Posting stops 48 hours after the run" notice is the one
 hardcoded copy. To make it configurable later, replace the constant with a club setting and send the hours alongside
 `closed` so the notice is no longer hardcoded.
+
+**D143 — "Did you make it?" is a check-in, separate from the RSVP (2026-11-28).** Signing up (`session_attendees`) is an
+intention; attendance is only what the member confirms afterwards, one tap: "Yes, I made it!" / "No, I didn't". It is a new
+table, `session_check_ins` (one row per member and run, unique), rather than a column on `session_attendees`, because people may
+come without signing up (no RSVP row), the RSVP rules (409 `session_past`) are the opposite of the check-in rules, and a check-in
+must not change the run's going/maybe counts or bump its `updated_at` for everyone. It still hangs off the existing runs: it
+stores the session, its club-local date, the member's group (their RSVP group, or the group they lead) and `led` (a confirmed
+leader of a live group when they answered). Open from the run's start until 7 days later
+(`AppCheckInController::WINDOW_DAYS`, `checkInWindow` in the app); answers can be changed in that window; cancelled runs never.
+The Runs tab asks (`CheckInPrompts`, at most two) about runs you said you were going/maybe to, or led, once they have ended (an
+hour after the start when there is no stated end); every run page shows the card in the window, signed up or not. No registers,
+QR codes or leader input. `source` is always `member` for now. Offline: stored locally as pending and re-sent (like D23).
+
+**D144 — Achievements are data, awarded only by the server (2026-11-28).** `achievements` (per club: code, name, description,
+category, badge glyph, level ribbon, `rule` + `params`, `claimable`, `repeats`, `requires`, `active`) is the catalogue;
+`member_achievements` is what members hold. The starter set lives in `Services/Achievements/AchievementCatalogue` and is upserted
+by code by the migration and `php artisan app:seed-achievements {clubId}`; the app and the engine never name a code. Clients never
+write awards: `AchievementEngine::handle($club, $member, $trigger)` re-checks the rules that listen to that trigger
+(`attendance_confirmed`, `achievement_submitted`; `group_leadership_confirmed` and `volunteer_activity_recorded` are declared for
+later) and inserts what is met. Idempotent by `unique(member_id, achievement_id, award_key)` with `award_key` = `once`, the year,
+`e:<sha1 of the normalised event name>` or a random key for repeatable claims. Synchronous: one or two indexed counts per rule,
+no queue. Rules today: `claim`, `attended_sessions`, `attended_sessions_year` (yearly), `led_sessions`, `claims_count` (distinct
+claims of another code, e.g. 5 different parkruns). **Awards are never taken back automatically** (changing a yes to a no keeps abadge already celebrated); revisit if it is abused. Inactive achievements stay visible to those who earned them. Named
+"achievements"/"badges" because "awards" already means the club standards (`awards`, `award_claims`).
+
+**D145 — Members claim their own milestones, no approval (2026-11-28).** `POST /achievements/mine` with a client UUID, one or more
+claimable achievement ids and optional event name, date, finish time, results link and notes. Only the type is required, plus the
+event name where a badge needs it (`requires`, e.g. a new parkrun location, so repeats can be told apart). Retrospective dates are
+fine (not in the future). "This also counts as" lets one entry earn several (first marathon + first overseas race), and the engine
+then checks counting rules (the fifth new parkrun also earns "5 parkrun locations"). Already-held one-off badges come back in
+`already` (not an error). Members may withdraw their own claims (soft delete, tombstone via `?since=`), never app-awarded ones.
+Notes are private to the member; the other details show on their profile. Offline claims are queued (`pending_claims`) and sent
+with the same id. **No photo evidence** (decided 2026-11-28: not needed; a results link and notes are enough).
+
+**D146 — Thanking leaders (2026-11-28).** After a yes, a sheet offers to thank the leaders of your group (else every leader of the
+run, then the coordinator), all ticked, with an optional note. "Not now" is one tap; the run page keeps a "Thank Lee" button.
+`leader_thanks` is one row per run, member and leader (saying it again updates the note, no second notification). The leader
+gets an inbox row and push in a new category `thanks` ("Thank-yous", on by default, can be turned off) linking to My
+achievements, which lists the notes. Only the leader sees notes; other members see a count ("thanked 4 times for leading") on the
+profile. Thanking needs a yes check-in on the server (409 `not_checked_in`) and a connection (a thank-you that arrives days later
+is odd), so it is not queued.
+
+**D147 — Badge art: one frame per category plus a glyph, SVG via flutter_svg (2026-11-28).** A badge is composed at runtime:
+`assets/badges/frame_<category>.svg` (participation = round medal with a dashed "footsteps" ring, distance = hexagon,
+exploration = shield, contribution = rosette; all black with a white ring and a BPJ orange edge), `glyph_<badge>.svg` (14 line
+glyphs in white and orange) and an orange level ribbon drawn in Flutter. Not-yet-earned badges are greyscale, faded and show a
+padlock. A definition naming a glyph the app doesn't ship falls back to its category's glyph, so the server can add achievements
+before an app update. `flutter_svg` is the one new package: Flutter has no SVG renderer, and the brief asked for SVG art. Badges
+use the club orange (`badgeOrange` = `BpjColors.orange`, #FF8030 since D149).
+
+**D148 — Celebrate each award once (2026-11-28).** `member_achievements.celebrated_at` is the "shown" flag. `CelebrationHost`
+(around the app shell) watches awards with no `celebrated_at` and shows one pop-up at a time (three or more together: one summary
+with a grid), with confetti drawn by a small painter (no package, skipped when the OS asks for reduced motion) and the badge
+popping in. It marks the award celebrated **locally before showing it**, then posts `…/mine/celebrated` (retried when offline), so
+it never repeats on this phone and other devices skip it after their next sync. It waits while the thanks sheet is open
+(`celebrationPauseProvider`) and until the catalogue has the badge.
+
+**D149 — The club orange is Pantone 1575 C, `#FF8030` (2026-11-28), supersedes the colour in D51 and D147.** The old `#f89829`
+(and the badge brief's `#f95108`, and the icon stripe's `#ff7e32`) were all approximations. Paul gave Pantone 1575 C as `#FF8030`,
+and every use in the repo now has it: the app theme (`BpjColors.orange`, `ClubConfig` primary/seed), badges (`badgeOrange` is now
+the theme colour) and their SVGs, the notification accent (Dart and `colors.xml`), the app icon stripe (`scripts/build-icons.mjs`,
+icon PNGs and launcher icons regenerated), the Next.js Tailwind `primary` DEFAULT/500 and favicon theme colours, and the legacy
+Angular SCSS. The derived shades (`orangeText`, `orangeTint`, `orangeDeep`, Tailwind's other `primary` steps) were left as they
+are: they are contrast variants, and the theme tests still pass. Orange text on white needs `orangeText` (the orange is 2.5:1).
+
+Also decided the same day: whether answering "no" after "yes" should take back attendance badges (D144) is **deferred**, and
+photo evidence on claims (D145) is **not needed**.
+
+**D150 — Orange shades recalculated from #FF8030 (2026-11-28), follows D149.** The old shades were the base colour with the same
+hue and saturation and the lightness moved +8% per tint and −10% per shade (worked back from the old Tailwind scale). The new ones
+use the same rule on Pantone 1575 C (hue 23°, saturation 100%, lightness 59%). Tailwind `primary` in all 10 Next.js apps:
+50 `#FFF1E8`, 100 `#FFE4D3`, 200 `#FFCBAB`, 300 `#FFB282`, 400 `#FF9959`, 500 `#FF8030`, 600 `#FB6101`, 700 `#C94E00`,
+800 `#963A00`, 900 `#632600`. App: `orangeText` `#C94E00` (700; 4.6:1 on white, so it now passes AA, where the old one was 4.4:1),
+`orangeTint` `#FFE4D3` (100), `orangeDeep` `#6C2C05`; run feed dark `followingOutline`/`bannerBorder` `#A2541F` (lightened past the
+rule to reach 3:1 against its banner and dark cards), `bannerFill` `#26170A`, `bannerText` `#EDD6C5`; light `bannerFill`
+`#FFF3EA` (kept its old lightness: the rule pushed it to near-white). Every contrast pair the theme tests check still passes.

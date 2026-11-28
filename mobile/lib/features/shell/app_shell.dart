@@ -11,6 +11,8 @@ import '../../core/notifications/push_service.dart';
 import '../../core/notifications/refresh_coordinator.dart';
 import '../../core/notifications/refresh_target.dart';
 import '../../core/ui/health_banner.dart';
+import '../achievements/data/achievements_repository.dart';
+import '../achievements/ui/celebration.dart';
 import '../events/data/event_locations_repository.dart';
 import '../groups/data/attendance_repository.dart';
 import '../inbox/data/inbox_repository.dart';
@@ -48,6 +50,7 @@ class _AppShellState extends ConsumerState<AppShell>
       unawaited(_refreshInbox());
       unawaited(_refreshMemberCards());
       unawaited(_refreshEventLocations());
+      unawaited(_refreshAchievements());
       unawaited(
         ref.read(pushServiceProvider).requestPermissionWithExplainer(context),
       );
@@ -71,6 +74,7 @@ class _AppShellState extends ConsumerState<AppShell>
       unawaited(_refreshMemberCards());
       unawaited(_refreshEventLocations());
       unawaited(_refreshRoles());
+      unawaited(_refreshAchievements());
     }
   }
 
@@ -173,8 +177,34 @@ class _AppShellState extends ConsumerState<AppShell>
     }
   }
 
+  /// Achievements (D143-D148): re-send queued check-ins, claims and
+  /// celebration marks, then pull the catalogue, my badges and check-ins (new
+  /// ones are celebrated by [CelebrationHost]). At start, on resume and after
+  /// an account or club switch; offline the cached copy is used.
+  Future<void> _refreshAchievements() async {
+    final clubId = ref.read(activeClubIdProvider);
+    final sub = ref.read(activeSubProvider);
+    final repo = ref.read(achievementsRepositoryProvider);
+    final handleExpiry = ref.read(sessionExpiryHandlerProvider);
+    try {
+      await repo.retryPending(clubId);
+      await repo.refresh(clubId);
+    } on Object catch (e) {
+      if (sub != null) await handleExpiry(sub, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref
+      ..listen(
+        achievementsRepositoryProvider,
+        (_, _) => unawaited(_refreshAchievements()),
+      )
+      ..listen(
+        activeClubIdProvider,
+        (_, _) => unawaited(_refreshAchievements()),
+      );
     // Refresh again whenever the account changes (the repository rebuilds).
     ref.listen(inboxRepositoryProvider, (_, _) => unawaited(_refreshInbox()));
     ref.listen(
@@ -192,7 +222,7 @@ class _AppShellState extends ConsumerState<AppShell>
     final clubId = ref.watch(activeClubIdProvider);
     final unread = ref.watch(unreadCountProvider(clubId)).value ?? 0;
     return Scaffold(
-      body: HealthBannerScope(child: widget.shell),
+      body: HealthBannerScope(child: CelebrationHost(child: widget.shell)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: widget.shell.currentIndex,
         onDestinationSelected: (i) => widget.shell.goBranch(

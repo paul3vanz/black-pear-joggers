@@ -17,6 +17,7 @@ class NotificationCategories
     const MY_GROUP_CHANGES = 'my_group_changes';
     const LEADERS_NEEDED = 'leaders_needed';
     const GROUP_MESSAGES = 'group_messages';
+    const THANKS = 'thanks';
 
     /**
      * Definitions in display order.
@@ -67,6 +68,13 @@ class NotificationCategories
             self::GROUP_MESSAGES => [
                 'label' => 'Group messages',
                 'description' => 'New messages in groups you have joined.',
+                'default' => true,
+                'locked' => false,
+                'visible' => true,
+            ],
+            self::THANKS => [
+                'label' => 'Thank-yous',
+                'description' => 'A member thanks you for leading a run.',
                 'default' => true,
                 'locked' => false,
                 'visible' => true,

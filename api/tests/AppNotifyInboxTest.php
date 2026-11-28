@@ -260,7 +260,7 @@ class AppNotifyInboxTest extends AppApiTestCase
         $plain = $this->prefs('u|1');
 
         $this->assertSame(
-            ['club_updates', 'run_reminders', 'group_matches', 'my_group_changes', 'leaders_needed', 'group_messages'],
+            ['club_updates', 'run_reminders', 'group_matches', 'my_group_changes', 'leaders_needed', 'group_messages', 'thanks'],
             array_keys($plain)
         );
         $this->assertSame(

@@ -59,6 +59,8 @@ dependencies:
   flutter_cache_manager: ^3.4.1
   image_picker: ^1.2.4
   image: ^4.12.0
+  # Achievement badges are SVG assets (D147); Flutter has no built-in SVG renderer.
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -90,6 +92,8 @@ flutter:
 
   assets:
     - assets/images/
+    # Achievement badges (D147): a frame per category plus a glyph, composed by AchievementBadge.
+    - assets/badges/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

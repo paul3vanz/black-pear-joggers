@@ -4,6 +4,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/auth/accounts_controller.dart';
 import '../core/diagnostics/db_guard.dart';
+import '../features/achievements/ui/my_achievements_screen.dart';
+import '../features/achievements/ui/submit_achievement_screen.dart';
 import '../features/auth/ui/sign_in_screen.dart';
 import '../features/events/ui/event_locations_screen.dart';
 import '../features/groups/ui/leader_cover_screen.dart';
@@ -272,6 +274,21 @@ GoRouter router(Ref ref) {
                     path: 'standards',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (_, _) => const StandardsScreen(),
+                  ),
+                  // Badges (D147); also where a thank-you push lands (D146).
+                  GoRoute(
+                    path: 'achievements',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (_, _) => const MyAchievementsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'add',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (_, state) => SubmitAchievementScreen(
+                          initialCode: state.uri.queryParameters['code'],
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'notifications',

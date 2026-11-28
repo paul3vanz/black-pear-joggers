@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bpj/core/db/app_database.dart';
+import 'package:bpj/features/achievements/data/achievements_repository.dart';
 import 'package:bpj/features/events/data/event_locations_repository.dart';
 import 'package:bpj/features/groups/data/attendance_repository.dart';
 import 'package:bpj/features/groups/data/groups_repository.dart';
@@ -43,9 +44,10 @@ const _fixtures = <String, int>{
   'v11.sqlite': 11,
   'v12.sqlite': 12,
   'v14.sqlite': 14,
+  'v15.sqlite': 15,
 };
 
-const _currentVersion = 15;
+const _currentVersion = 16;
 
 /// Which tables each old schema had, so the test can check row counts survive.
 const _clubId = 1;
@@ -145,6 +147,7 @@ Future<void> _exerciseRepositories(AppDatabase db) async {
   final events = EventLocationsRepository(db, dio);
   final standards = StandardsRepository(db, dio);
   final follows = FollowsRepository(db, dio);
+  final achievements = AchievementsRepository(db, dio);
 
   await first(memberships.watchMemberships());
   await first(profiles.watchProfile(_clubId));
@@ -172,6 +175,12 @@ Future<void> _exerciseRepositories(AppDatabase db) async {
   await first(events.watch(_clubId));
   await first(standards.watch(_clubId));
   await first(follows.watch(_clubId));
+  await first(achievements.watchDefs(_clubId));
+  await first(achievements.watchMine(_clubId));
+  await first(achievements.watchUncelebrated(_clubId));
+  await first(achievements.watchCheckIn('ses_100'));
+  await first(achievements.watchStats(_clubId));
+  await first(achievements.watchRecentSessions(_clubId, '2000-01-01'));
 
   await memberships.refreshMe();
   await profiles.refreshProfile(_clubId);
@@ -185,6 +194,8 @@ Future<void> _exerciseRepositories(AppDatabase db) async {
   await events.refresh(_clubId);
   await standards.refresh(_clubId);
   await follows.refresh(_clubId);
+  await achievements.retryPending(_clubId);
+  await achievements.refresh(_clubId);
 
   expect(adapter.requests, isNotEmpty);
 }

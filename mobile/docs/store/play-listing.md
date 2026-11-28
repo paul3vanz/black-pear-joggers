@@ -109,7 +109,7 @@ For Play closed testing, the same box is "Release notes" on the release page (us
 | Asset | Spec | Source | Done |
 |---|---|---|---|
 | App icon | 512 x 512 px, PNG (32-bit), under 1 MB | `mobile/assets/icon/icon.png` is 1000 x 1000, so resize it to 512 x 512 (any image editor, or Squoosh). Keep the transparent or flat background as it is; do not add rounded corners or shadows, Play does that. | [ ] |
-| Feature graphic | 1024 x 500 px, PNG or JPEG, no transparency | Make in Canva or Figma: club orange `#f89829` on black, logo, "Runs. Pace groups. Chat." Keep text away from edges. | [ ] |
+| Feature graphic | 1024 x 500 px, PNG or JPEG, no transparency | Make in Canva or Figma: club orange `#ff8030` on black, logo, "Runs. Pace groups. Chat." Keep text away from edges. | [ ] |
 | Phone screenshots | 2 to 8; PNG or JPEG; each side 320-3840 px; 16:9 to 9:16. Aim for 1080 x 2400. | Capture on a real phone or the emulator (Pixel 7, 1080 x 2400), light theme (and one dark if you like). | [ ] |
 | 7-inch and 10-inch tablet screenshots | Optional. Skip for now (the app is phone-first). Play may later push for them for tablet reach. | | [ ] |
 | Promo video | Optional | skip | [ ] |

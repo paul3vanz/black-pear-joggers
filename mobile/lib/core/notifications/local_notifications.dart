@@ -27,7 +27,7 @@ final iosNotificationCategories = <DarwinNotificationCategory>[
 /// tinted club orange, and the round logo as the large icon.
 const statIcon = 'ic_stat_bpj';
 const largeIconDrawable = 'ic_notification_large';
-const notificationAccent = Color(0xFFF89829);
+const notificationAccent = Color(0xFFFF8030);
 
 /// The icon, tint and large icon for every notification the app builds itself
 /// (reminders, foreground messages, the confirmation). The ones the OS shows

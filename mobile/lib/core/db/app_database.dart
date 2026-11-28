@@ -36,6 +36,11 @@ part 'app_database.g.dart';
     EventLocations,
     StandardsCache,
     SeriesFollows,
+    CheckIns,
+    AchievementDefs,
+    MyAchievements,
+    PendingClaims,
+    AchievementCache,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -46,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
     : super(driftDatabase(name: databaseNameFor(sub)));
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   /// Diagnostics hook (D100): told about every successful open, with the
   /// from/to versions when it migrated. Set once in `main`; null in tests.
@@ -197,6 +202,15 @@ class AppDatabase extends _$AppDatabase {
         } else if (!await hasColumn('session_series')) {
           await m.addColumn(sessionSeries, sessionSeries.usesRoutes);
         }
+      }
+      // v16 (D143-D146): check-ins, achievements, offline claims and small
+      // achievement documents. New tables only: the first refresh fills them.
+      if (from < 16) {
+        await m.createTable(checkIns);
+        await m.createTable(achievementDefs);
+        await m.createTable(myAchievements);
+        await m.createTable(pendingClaims);
+        await m.createTable(achievementCache);
       }
     },
   );

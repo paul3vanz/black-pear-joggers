@@ -11,6 +11,7 @@ import '../../../core/auth/accounts_controller.dart';
 import '../../../core/auth/session_expiry.dart';
 import '../../../core/ui/offline_banner.dart';
 import '../../../core/util/relative_time.dart';
+import '../../achievements/ui/member_badges_section.dart';
 import '../../membership/ui/membership_providers.dart';
 import '../../safety/data/safety_repository.dart' show ReportKind;
 import '../../safety/ui/safety_actions.dart';
@@ -447,6 +448,11 @@ class _ProfileView extends ConsumerWidget {
         ],
         if (bio.isNotEmpty) section('About', bio),
         if (goals.isNotEmpty) section('Goals', goals),
+        MemberBadgesSection(
+          memberId: profile.memberId,
+          isYou: profile.isYou,
+          firstName: profile.displayName.split(' ').first,
+        ),
         if (bio.isEmpty && goals.isEmpty && !profile.isYou)
           Padding(
             padding: const EdgeInsets.only(top: 24),

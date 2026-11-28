@@ -1364,7 +1364,7 @@ Response: 200 with the group payload (the deleted case carries `deletedAt`).
   lead in, blocks saving a second group with a clear message (and offers to open the group you lead) and handles
   409 `already_leading` / `leader_exists` the same way.
 - **Notification icon (Android):** a monochrome pear silhouette made from the club logo is the small icon
-  (`ic_stat_bpj`), orange `#f89829` accent colour, and the club logo is the large icon on notifications the app
+  (`ic_stat_bpj`), orange `#ff8030` accent colour, and the club logo is the large icon on notifications the app
   builds itself.
 
 ### Implementation notes (2026-10-17)
@@ -1613,3 +1613,64 @@ All under `/app/clubs/{clubId}` and club-scoped.
   committee/admin. Each item still carries `status`, `paceUnit`, `paceFromS`, `paceToS`.
 - `GET …/groups/{groupId}/members` → `{ items: [{ memberId, name, role }] }`, `role` is `leader|coordinator|committee|member`, leaders first,
   then by name. 403 `not_in_group` for anyone who cannot read the chat.
+
+## Achievements, check-ins and thanks (2026-11-28, D143-D148)
+
+All under `/app/clubs/{clubId}` with `club:required`. Migration `2026_11_28_090000_create_achievements_and_check_ins_tables.php`
+(tables `session_check_ins`, `leader_thanks`, `achievements`, `member_achievements`; it also seeds the catalogue for every club).
+Run it on the host before deploying the API.
+
+### Shapes
+```json
+Achievement = { "id": "uuid", "code": "sessions_10", "name": "10 club runs", "description": "…",
+  "category": "participation|distance|exploration|contribution", "badge": "shoe", "level": "10|null",
+  "rule": "claim|attended_sessions|attended_sessions_year|led_sessions|claims_count", "count": 10,
+  "claimable": false, "repeat": "once|yearly|per_event|always", "requires": ["eventName"],
+  "sortOrder": 10, "active": true, "updatedAt": "…" }
+MemberAchievement = { "id": "uuid", "achievementId": "uuid", "code": "sessions_10", "source": "app|member",
+  "earnedAt": "…", "period": "2026|null", "eventName": "…|null", "eventDate": "2025-09-21|null",
+  "finishTimeS": 14400, "resultsUrl": "https://…|null",
+  // own rows only:
+  "submissionId": "uuid|null", "notes": "…|null", "celebratedAt": "…|null", "updatedAt": "…", "deletedAt": "…|null" }
+CheckIn = { "id": "uuid", "sessionId": "uuid", "sessionDate": "2026-10-12", "attended": true, "groupId": "uuid|null",
+  "led": false, "source": "member", "confirmedAt": "…", "thankedLeaderIds": ["uuid"], "updatedAt": "…" }
+Stats = { "sessionsAttended": 12, "sessionsThisYear": 9, "sessionsLed": 1, "thanksReceived": 3 }
+```
+`count` is the rule's target (null for claims). `period` is the year of a yearly award. `requires` lists fields a claim must carry.
+
+### Check-ins
+- `PUT …/sessions/{sessionId}/check-in { attended: bool }` → 200 `{ checkIn: CheckIn, awarded: [MemberAchievement] }`.
+  Upserts the caller's one row. Works with or without an RSVP. Order: 404, 422, then 409 `session_cancelled`, `not_started`
+  (before `startsAt`) or `check_in_closed` (more than 7 days after `startsAt`). A yes re-runs the attendance rules (`awarded` is
+  what it earned now, usually empty).
+- `GET …/check-ins?since=` → `{ items: [CheckIn], serverTime }`: rows changed since `since`, else the last 30 days.
+
+### Thanks
+- `POST …/sessions/{sessionId}/thanks { leaderMemberId, message? }` → 201 (200 when it updates an earlier note)
+  `{ id, sessionId, leaderMemberId, message, createdAt }`. `leaderMemberId` must be a confirmed leader of a live group of the run
+  or its coordinator, not the caller (422 on `leaderMemberId`); the caller needs a yes check-in (409 `not_checked_in`); `message`
+  max 500. The first thanks per run and member sends the leader an inbox row + push, category `thanks`, route
+  `/profile/achievements`.
+- `GET …/thanks` → `{ items: [{ id, sessionId, sessionTitle, sessionDate, fromMemberId, fromName ("Sam B."), message,
+  createdAt }], count }`: thanks the caller received, newest first, up to 100.
+
+### Achievements
+- `GET …/achievements` → `{ items: [Achievement], serverTime }`, all of the club's, inactive included, in `sortOrder`.
+- `GET …/achievements/mine?since=` → `{ items: [MemberAchievement], stats: Stats, serverTime }`; with `since`, withdrawn claims
+  come back with `deletedAt`.
+- `POST …/achievements/mine { id, achievementIds: [uuid] (1-6), eventName?, eventDate?, finishTimeS?, resultsUrl?, notes? }` →
+  201 `{ items: [MemberAchievement], already: [code] }`; a replayed `id` returns its rows with 200. Every id must be claimable and
+  active (422 `achievementIds`); `eventName` (max 150) is required when an achievement `requires` it; `eventDate` `Y-m-d`, not
+  after tomorrow; `finishTimeS` 1-1209600; `resultsUrl` http(s), max 500; `notes` max 1000. `items` includes awards the claim
+  unlocked (e.g. `parkrun_tourist_5`); one-off achievements already held are listed in `already` and not duplicated.
+- `DELETE …/achievements/mine/{id}` → 204 (also when already withdrawn); 404 not yours; 403 `awarded_by_app` for app awards.
+- `POST …/achievements/mine/celebrated { ids: [uuid] }` → 204; ids that are not the caller's are ignored.
+- `GET …/members/{memberId}/achievements` → `{ items: [MemberAchievement without the own-only fields], stats: Stats }`; 404 for
+  someone not in this club. Any linked member may read it.
+
+### App behaviour
+- Drift schema v16: `check_ins`, `achievement_defs`, `my_achievements` (with `celebration_synced`), `pending_claims`,
+  `achievement_cache` (`stats:<clubId>` and `member:<clubId>:<memberId>` JSON). Cursors `achievements:<clubId>` and
+  `checkIns:<clubId>` in `sync_cursors`. Refreshed with the shell (start, resume, account/club switch) and on My achievements.
+- Check-ins and claims are written locally first and re-sent by `AchievementsRepository.retryPending`; thanks and withdrawals are
+  online only.
