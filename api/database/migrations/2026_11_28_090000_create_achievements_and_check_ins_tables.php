@@ -96,7 +96,9 @@ return new class extends Migration
             $table->string('award_key', 64);
             $table->uuid('submission_id')->nullable(); // the client id of the claim that made it
             $table->string('source', 10);              // app | member
-            $table->timestamp('earned_at');
+            // An explicit default: without one, MariaDB < 10.10 / MySQL with explicit_defaults_for_timestamp
+            // off would add ON UPDATE CURRENT_TIMESTAMP and reset it whenever the row changes.
+            $table->timestamp('earned_at')->useCurrent();
             $table->string('event_name', 150)->nullable();
             $table->date('event_date')->nullable();
             $table->unsignedInteger('finish_time_s')->nullable();
