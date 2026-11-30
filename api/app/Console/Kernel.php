@@ -29,6 +29,7 @@ class Kernel extends ConsoleKernel
         'App\Console\Commands\BackfillEventRegions',
         'App\Console\Commands\MigrateFollows',
         'App\Console\Commands\SeedAchievements',
+        'App\Console\Commands\CleardownTestData',
     ];
 
     /**
