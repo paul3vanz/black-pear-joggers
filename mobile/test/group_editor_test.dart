@@ -744,4 +744,71 @@ void main() {
       await unmount(tester);
     });
   });
+
+  group('Leaders card (committee names the leader)', () {
+    final led = groupJson(
+      'g',
+      leaders: [leaderJson('sam', name: 'Sam Bee')],
+      goingCount: 1,
+    );
+
+    testWidgets('committee sees the leaders and can remove one', (
+      tester,
+    ) async {
+      await pumpEditor(
+        tester,
+        roles: ['committee'],
+        groupId: 'g',
+        groups: [led],
+        routes: {
+          'DELETE /app/clubs/1/groups/g/leaders/sam': FakeResponse(
+            200,
+            groupJson('g', status: 'needs_leader'),
+          ),
+        },
+      );
+      expect(find.text('Leaders'), findsOneWidget);
+      expect(find.text('Sam Bee'), findsOneWidget);
+      expect(find.byKey(const ValueKey('set-leader')), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove Sam Bee'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await settle(tester);
+
+      expect(
+        sent(adapter, 'DELETE', '/app/clubs/1/groups/g/leaders/sam'),
+        hasLength(1),
+      );
+      await unmount(tester);
+    });
+
+    testWidgets('a group with no leader says so', (tester) async {
+      await pumpEditor(
+        tester,
+        roles: ['committee'],
+        groupId: 'g',
+        groups: [groupJson('g', status: 'needs_leader')],
+      );
+      expect(find.text('No leader yet.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('set-leader')), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('a leader editing their own group does not see it', (
+      tester,
+    ) async {
+      await pumpEditor(
+        tester,
+        groupId: 'g',
+        groups: [
+          groupJson('g', leaders: [leaderJson('me')]),
+        ],
+      );
+      expect(find.text('Edit group'), findsOneWidget);
+      expect(find.byKey(const ValueKey('set-leader')), findsNothing);
+      expect(find.text('Leaders'), findsNothing);
+      await unmount(tester);
+    });
+  });
 }

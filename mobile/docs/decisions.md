@@ -1226,3 +1226,10 @@ use the same rule on Pantone 1575 C (hue 23°, saturation 100%, lightness 59%). 
 `orangeTint` `#FFE4D3` (100), `orangeDeep` `#6C2C05`; run feed dark `followingOutline`/`bannerBorder` `#A2541F` (lightened past the
 rule to reach 3:1 against its banner and dark cards), `bannerFill` `#26170A`, `bannerText` `#EDD6C5`; light `bannerFill`
 `#FFF3EA` (kept its old lightness: the rule pushed it to near-white). Every contrast pair the theme tests check still passes.
+
+**D151 — Committee and admin can name a group's leader (2026-12-01).** For a leader who is not on the app yet (or not yet linked to the
+run), `POST /groups/{id}/leaders` takes an optional `memberId` and `DELETE /groups/{id}/leaders/{memberId}` takes one off; both are
+committee/admin only (403 otherwise, the run coordinator included), and any club member can be named, on the app or not. The named member
+is marked going in the group, the one-leader-per-run and one-`leader`-per-group rules still apply (409 `already_leading` names them),
+and removing never deletes the group (it becomes `needs_leader`). No notification is sent to the named member. In the app it is the
+"Leaders" card on Edit group (`GroupLeadersCard`, reusing the member picker). Hand SQL for the same job: `api/database/manual/2026_12_set_group_leader.sql`.

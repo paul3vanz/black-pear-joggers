@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ManagesGroups;
+use App\Models\ClubMember;
 use App\Models\ClubSession;
 use App\Models\EventLocation;
 use App\Models\SessionAttendee;
@@ -588,28 +589,50 @@ class AppGroupController extends Controller
      * @OA\Post(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/groups/{id}/leaders",
-     *   summary="The caller joins the group as leader, co_leader or backmarker (any linked member). A needs_leader group becomes active. 409 already_leading (with groupId) when they already lead another group of the run; 409 leader_exists for role leader when the group already has a confirmed leader. Re-joining the same group is idempotent.",
+     *   summary="The caller joins the group as leader, co_leader or backmarker (any linked member). Committee and admin may pass memberId to set another member of the club as leader instead (403 for anyone else, 404 for an unknown member); the member is marked going in the group. A needs_leader group becomes active. 409 already_leading (with groupId) when they already lead another group of the run; 409 leader_exists for role leader when the group already has a confirmed leader. Re-joining the same group is idempotent.",
      *   security={{"bearerAuth":{}}},
+     *   @OA\RequestBody(required=false, @OA\JsonContent(@OA\Property(property="role", type="string"), @OA\Property(property="memberId", type="string", format="uuid"))),
      *   @OA\Response(response=200, description="The group"),
-     *   @OA\Response(response=404, description="No such group"),
+     *   @OA\Response(response=403, description="memberId given by someone who is not committee or admin"),
+     *   @OA\Response(response=404, description="No such group, or no such member"),
      *   @OA\Response(response=409, description="session_cancelled | session_past | already_leading | leader_exists"),
-     *   @OA\Response(response=422, description="Unknown role"),
+     *   @OA\Response(response=422, description="Unknown role or memberId is not a uuid"),
      * )
      */
     public function join(Request $request, $clubId, $id)
     {
         $club = $request->attributes->get('club');
-        $member = $request->attributes->get('member');
+        $caller = $request->attributes->get('member');
+        $member = $caller;
         $group = $this->groupFor($club, $id);
 
         if (!$group) {
             return $this->notFound('No such group.');
         }
 
-        $validator = $this->makeValidator($request->all(), ['role' => 'nullable|in:' . implode(',', SessionGroupLeader::ROLES)]);
+        // Committee and admin can name the leader (memberId); everyone else can only join themselves.
+        $targetId = $request->input('memberId');
+        $forOther = $targetId !== null && $targetId !== $caller->id;
+
+        if ($forOther && !$this->isManager($caller)) {
+            return $this->forbidden('Only the committee can set another member as leader.');
+        }
+
+        $validator = $this->makeValidator($request->all(), [
+            'role' => 'nullable|in:' . implode(',', SessionGroupLeader::ROLES),
+            'memberId' => 'nullable|uuid',
+        ]);
 
         if ($validator->fails()) {
             return $this->validationFailed($validator);
+        }
+
+        if ($forOther) {
+            $member = ClubMember::where('club_id', $club->id)->find($targetId);
+
+            if (!$member) {
+                return $this->notFound('No such member.');
+            }
         }
 
         if ($bad = $this->closedResponse($group->session)) {
@@ -621,7 +644,7 @@ class AppGroupController extends Controller
         // One group per leader and one `leader` per group (D108); event groups have no leaders to limit.
         if (!$group->session->isEventMode() && $group->kind !== 'event') {
             if ($led = $this->groupLedIn($group->session, $member, $group)) {
-                return $this->alreadyLeading($led);
+                return $this->alreadyLeading($led, $forOther ? $member->display_name . ' is already leading a group on this run.' : null);
             }
 
             if ($role === 'leader' && SessionGroupLeader::where('group_id', $group->id)
@@ -675,8 +698,55 @@ class AppGroupController extends Controller
      */
     public function withdraw(Request $request, $clubId, $id)
     {
+        return $this->stepDown($request, $request->attributes->get('club'), $id, $request->attributes->get('member'), true);
+    }
+
+    /**
+     * @OA\Delete(
+     *   tags={"App"},
+     *   path="/app/clubs/{clubId}/groups/{id}/leaders/{memberId}",
+     *   summary="Committee or admin removes a member as leader of the group (403 for anyone else; memberId equal to the caller is the same as leaders/me). Same rules as stepping down, except a group is never deleted: with no leader left it becomes needs_leader and fitting members are asked to lead.",
+     *   security={{"bearerAuth":{}}},
+     *   @OA\RequestBody(required=false, @OA\JsonContent(@OA\Property(property="notGoing", type="boolean"))),
+     *   @OA\Response(response=200, description="The group"),
+     *   @OA\Response(response=403, description="Not committee or admin"),
+     *   @OA\Response(response=404, description="No such group or member"),
+     *   @OA\Response(response=409, description="session_cancelled | session_past"),
+     *   @OA\Response(response=422, description="notGoing is not a boolean"),
+     * )
+     */
+    public function removeLeader(Request $request, $clubId, $id, $memberId)
+    {
         $club = $request->attributes->get('club');
-        $member = $request->attributes->get('member');
+        $caller = $request->attributes->get('member');
+        $leaver = $caller;
+
+        if (!$this->groupFor($club, $id, true)) {
+            return $this->notFound('No such group.');
+        }
+
+        if ($memberId !== $caller->id) {
+            if (!$this->isManager($caller)) {
+                return $this->forbidden('Only the committee can remove another member as leader.');
+            }
+
+            $leaver = ClubMember::withTrashed()->where('club_id', $club->id)->find($memberId);
+
+            if (!$leaver) {
+                return $this->notFound('No such member.');
+            }
+        }
+
+        return $this->stepDown($request, $club, $id, $leaver, $leaver->id === $caller->id);
+    }
+
+    /**
+     * $leaver stops leading the group (D109): their own step-down, or (when !$self) a committee removal.
+     * Only a member's own step-down deletes a group they created that nobody else joined.
+     */
+    private function stepDown(Request $request, $club, $id, ClubMember $leaver, bool $self)
+    {
+        $member = $leaver;
         $group = $this->groupFor($club, $id, true);
 
         if (!$group) {
@@ -706,7 +776,7 @@ class AppGroupController extends Controller
         $needsLeader = false;
 
         if ($row) {
-            DB::transaction(function () use ($row, $group, $member, $notGoing, &$needsLeader) {
+            DB::transaction(function () use ($row, $group, $member, $notGoing, $self, &$needsLeader) {
                 $row->fill(['status' => SessionGroupLeader::WITHDRAWN, 'withdrawn_at' => Carbon::now()])->save();
 
                 $mine = SessionAttendee::where('session_id', $group->session_id)->where('member_id', $member->id)->first();
@@ -730,6 +800,7 @@ class AppGroupController extends Controller
 
                 // An unused group the caller made goes away instead of waiting for a leader.
                 if ($remaining === 0
+                    && $self
                     && $group->created_by_member_id === $member->id
                     && !SessionAttendee::where('group_id', $group->id)->exists()) {
                     $group->delete();

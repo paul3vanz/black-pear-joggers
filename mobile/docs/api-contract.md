@@ -492,10 +492,20 @@ groups. `summary` is computed for the caller.
 - `POST …/groups/{id}/leaders` with `{ "role": "leader|co_leader|backmarker" }`: the
   caller joins as a leader (any linked member). Returns the Group. A `needs_leader`
   group becomes `active`.
+  - Committee and admin may add `"memberId": "<club_members.id>"` to set someone else as
+    leader (e.g. a leader who is not on the app yet). The named member is marked going in the
+    group. Same rules as joining (`already_leading` with `groupId` and the member's name in
+    `message`, `leader_exists`, `session_cancelled`, `session_past`). 403 for anyone else who
+    names another member (the coordinator too), 404 for a member not in this club, 422 when
+    `memberId` is not a uuid. A `memberId` equal to the caller's own is the same as omitting it.
 - `DELETE …/groups/{id}/leaders/me` → the Group. Marks the caller's leader row
   withdrawn. If that was the last confirmed leader and the session mode is `paced`
   or `single`, the group becomes `needs_leader`. Groups in `routes` and `open`
   sessions stay `active`.
+- `DELETE …/groups/{id}/leaders/{memberId}` (committee/admin; 403 otherwise, 404 unknown member)
+  does the same for that member, with optional `{ "notGoing": bool }`. Unlike stepping down, a
+  group is never deleted by it: with no leader left it becomes `needs_leader` and fitting members
+  are asked to lead. A `memberId` equal to the caller's own is the same as `leaders/me`.
 - Validation:
   - `paceUnit` is required when a pace is given.
   - `paceFromS` and `paceToS` are 180-1800, `paceFromS <= paceToS`, and `paceToS`

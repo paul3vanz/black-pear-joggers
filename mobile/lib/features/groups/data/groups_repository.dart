@@ -346,6 +346,53 @@ class GroupsRepository {
     return group;
   }
 
+  /// Committee/admin: [memberId] (any member of the club, on the app or not)
+  /// becomes a leader of [groupId] with [role]. The server marks them going in
+  /// the group. Naming yourself is the same as [joinAsLeader]. For someone else
+  /// only the group is merged: it is not the caller's attendance that changed.
+  Future<Group> setLeader(
+    String sessionId,
+    String groupId,
+    String memberId, {
+    String role = 'leader',
+  }) async {
+    final clubId = await _clubOf(sessionId);
+    if (memberId == await _me(clubId)) {
+      return joinAsLeader(sessionId, groupId, role: role);
+    }
+    return _merge(
+      clubId,
+      await guardApi(
+        () => _dio.post<Object?>(
+          '/app/clubs/$clubId/groups/$groupId/leaders',
+          data: {'memberId': memberId, 'role': role},
+        ),
+      ),
+    );
+  }
+
+  /// Committee/admin: [memberId] stops leading [groupId]. The group becomes
+  /// `needs_leader` when it was the last leader (never deleted). Removing
+  /// yourself is the same as [withdrawAsLeader].
+  Future<Group> removeLeader(
+    String sessionId,
+    String groupId,
+    String memberId,
+  ) async {
+    final clubId = await _clubOf(sessionId);
+    if (memberId == await _me(clubId)) {
+      return withdrawAsLeader(sessionId, groupId);
+    }
+    return _merge(
+      clubId,
+      await guardApi(
+        () => _dio.delete<Object?>(
+          '/app/clubs/$clubId/groups/$groupId/leaders/$memberId',
+        ),
+      ),
+    );
+  }
+
   /// The caller steps down as a leader of [groupId] (D109, replacing D30's
   /// "stay going in the group"). The server also removes them from the group
   /// (still going, or `not_going` when [notGoing]) and soft-deletes a group they

@@ -78,11 +78,11 @@ trait ManagesGroups
     }
 
     /** 409 already_leading carrying the group the member already leads in this run. */
-    protected function alreadyLeading(SessionGroup $group)
+    protected function alreadyLeading(SessionGroup $group, ?string $message = null)
     {
         return response()->json([
             'error' => 'already_leading',
-            'message' => 'You are already leading a group on this run.',
+            'message' => $message ?? 'You are already leading a group on this run.',
             'groupId' => $group->id,
         ], 409);
     }

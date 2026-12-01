@@ -20,6 +20,7 @@ import 'distance_input.dart';
 import 'group_access.dart';
 import 'group_actions.dart';
 import 'group_format.dart';
+import 'group_leaders_card.dart';
 import 'groups_providers.dart';
 import 'pace_input.dart';
 
@@ -554,6 +555,14 @@ class _GroupFormState extends ConsumerState<GroupForm> {
         padding: const EdgeInsets.all(16),
         children: [
           ?_hint(context),
+          // Naming leaders is a committee/admin job (the server 403s others).
+          if (_editing && ref.watch(canManageRunsProvider)) ...[
+            GroupLeadersCard(
+              sessionId: widget.session.id,
+              group: widget.existing!,
+            ),
+            formGap,
+          ],
           DropdownButtonFormField<String>(
             initialValue: _kind,
             isExpanded: true,

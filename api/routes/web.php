@@ -190,6 +190,7 @@ $router->group(['middleware' => 'auth', 'prefix' => 'app'], function ($router) {
         $router->delete('groups/{id}', 'AppGroupController@destroy');
         $router->post('groups/{id}/leaders', 'AppGroupController@join');
         $router->delete('groups/{id}/leaders/me', 'AppGroupController@withdraw');
+        $router->delete('groups/{id}/leaders/{memberId}', 'AppGroupController@removeLeader'); // committee/admin remove a leader
 
         $router->put('sessions/{sessionId}/attendance', 'AppAttendanceController@update');
         $router->get('sessions/{sessionId}/attendance', 'AppAttendanceController@show');

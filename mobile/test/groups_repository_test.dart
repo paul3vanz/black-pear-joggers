@@ -437,6 +437,70 @@ void main() {
       expect((await groups()).single.needsLeader, isTrue);
     });
 
+    test('committee sets and removes someone else as leader', () async {
+      await seedSession(
+        db,
+        'a',
+        groups: [groupJson('g1', status: 'needs_leader')],
+        summary: summaryJson(groupCount: 1),
+      );
+      await setup({
+        'POST /app/clubs/1/groups/g1/leaders': FakeResponse(
+          200,
+          groupJson('g1', leaders: [leaderJson('sam', name: 'Sam Bee')]),
+        ),
+        'DELETE /app/clubs/1/groups/g1/leaders/sam': FakeResponse(
+          200,
+          groupJson('g1', status: 'needs_leader'),
+        ),
+      });
+
+      final set = await repo.setLeader('a', 'g1', 'sam');
+      expect(adapter.requests.single.data, {
+        'memberId': 'sam',
+        'role': 'leader',
+      });
+      expect(set.status, 'active');
+      expect((await groups()).single.leaders.single.memberId, 'sam');
+      // It is Sam who is going, not me: my own attendance is untouched.
+      expect(await db.select(db.myAttendance).get(), isEmpty);
+      expect((await summary()).myLeading, isFalse);
+
+      final removed = await repo.removeLeader('a', 'g1', 'sam');
+      expect(removed.needsLeader, isTrue);
+      expect((await groups()).single.leaders, isEmpty);
+    });
+
+    test(
+      'setting or removing myself is the ordinary join and step down',
+      () async {
+        await seedSession(
+          db,
+          'a',
+          groups: [groupJson('g1', status: 'needs_leader')],
+          summary: summaryJson(groupCount: 1),
+        );
+        await setup({
+          'POST /app/clubs/1/groups/g1/leaders': FakeResponse(
+            200,
+            groupJson('g1', leaders: [leaderJson('me')]),
+          ),
+          'DELETE /app/clubs/1/groups/g1/leaders/me': FakeResponse(
+            200,
+            groupJson('g1', status: 'needs_leader'),
+          ),
+        });
+
+        await repo.setLeader('a', 'g1', 'me');
+        // No memberId is sent for yourself, and you are marked going in the group.
+        expect(adapter.requests.single.data, {'role': 'leader'});
+        expect((await db.select(db.myAttendance).getSingle()).groupId, 'g1');
+
+        await repo.removeLeader('a', 'g1', 'me');
+        expect(adapter.requests.last.path, '/app/clubs/1/groups/g1/leaders/me');
+      },
+    );
+
     test('errors propagate and leave the cache alone', () async {
       await seedSession(db, 'a', groups: [], summary: summaryJson());
       await setup({
