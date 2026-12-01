@@ -37,6 +37,19 @@ export default {
       fieldset: 'link'
     },
     {
+      title: 'Store badge',
+      name: 'badge',
+      type: 'string',
+      description:
+        'Show the official App Store / Google Play badge instead of a text button. Uses the External link above.',
+      options: {
+        list: [
+          { title: 'App Store', value: 'app-store' },
+          { title: 'Google Play', value: 'google-play' }
+        ]
+      }
+    },
+    {
       title: 'Kind',
       name: 'kind',
       type: 'string',

@@ -37,6 +37,8 @@ export interface CtaPlug extends BaseType {
 export interface Cta {
     title: string;
     link: string;
+    /** When set, the CTA renders as the official store badge instead of a text button. */
+    badge?: 'app-store' | 'google-play';
 }
 
 export interface UiComponent extends BaseType {

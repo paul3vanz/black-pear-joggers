@@ -7,6 +7,8 @@ routes = [
   "bpj.org.uk/_next/*",
   "bpj.org.uk/",
   "bpj.org.uk/admin*",
+  "bpj.org.uk/app",
+  "bpj.org.uk/app/*",
   "bpj.org.uk/apps/*",
   "bpj.org.uk/charity*",
   "bpj.org.uk/claim-award*",
