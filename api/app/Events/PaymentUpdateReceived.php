@@ -12,6 +12,8 @@ class PaymentUpdateReceived extends Event
      * @return void
      */
     public function __construct(
-        public Payment $payment
+        public Payment $payment,
+        // 'M' or 'W' from the feed's Gender column; the payments table has nowhere to keep it.
+        public ?string $gender = null
     ) {}
 }

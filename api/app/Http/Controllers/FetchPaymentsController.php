@@ -14,6 +14,17 @@ use Illuminate\Support\Facades\Event;
 
 class FetchPaymentsController extends Controller
 {
+    /** Columns every row is read from. Gender is optional: older exports did not have it. */
+    const REQUIRED_COLUMNS = [
+        'URN', 'Firstname', 'Lastname', 'DateofBirth', 'Amount', 'PaymentStatus',
+        'PaymentMethod', 'DatePaid', 'Reference', 'Email', 'MembershipType',
+    ];
+
+    /** Old export column name => the name used now. */
+    const COLUMN_ALIASES = [
+        'DOB' => 'DateofBirth',
+    ];
+
     private $client;
 
     public function __construct()
@@ -94,7 +105,7 @@ class FetchPaymentsController extends Controller
                 ], [
                     'firstname' => $membershipPayment['Firstname'],
                     'lastname' => $membershipPayment['Lastname'],
-                    'dob' => $this->convertDate($membershipPayment['DOB']),
+                    'dob' => $this->convertDate($membershipPayment['DateofBirth']),
                     'amount' => $membershipPayment['Amount'],
                     'paymentStatus' => $membershipPayment['PaymentStatus'],
                     'email' => $membershipPayment['Email'],
@@ -106,7 +117,7 @@ class FetchPaymentsController extends Controller
                 ]);
 
                 // Fire event here so we can store all currently unknown athletes in the athletes table
-                Event::dispatch(new PaymentUpdateReceived($payment));
+                Event::dispatch(new PaymentUpdateReceived($payment, $this->convertGender($membershipPayment['Gender'] ?? null)));
 
                 $saved++;
             } catch (\Throwable $e) {
@@ -137,7 +148,17 @@ class FetchPaymentsController extends Controller
 
         $csvArray = array_map(fn ($row) => str_getcsv($row, ',', '"', '\\'), $csvRows);
 
-        $csvHeaders = array_shift($csvArray);
+        $csvHeaders = $this->normaliseHeaders(array_shift($csvArray) ?? []);
+
+        // If the portal renames or drops a column, say so once rather than failing on every row.
+        $missing = array_values(array_diff(self::REQUIRED_COLUMNS, $csvHeaders));
+
+        if ($missing) {
+            throw new \RuntimeException(
+                'The payments CSV is missing the column(s) ' . implode(', ', $missing)
+                . '. Columns found: ' . implode(', ', $csvHeaders) . '.'
+            );
+        }
 
         $payments = [];
 
@@ -156,6 +177,29 @@ class FetchPaymentsController extends Controller
         }
 
         return $payments;
+    }
+
+    /** Trim the names (and a byte order mark on the first) and apply the old-name aliases. */
+    private function normaliseHeaders(array $headers): array
+    {
+        return array_map(function ($header) {
+            $header = trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $header));
+
+            return self::COLUMN_ALIASES[$header] ?? $header;
+        }, $headers);
+    }
+
+    /** The feed says Male or Female; athletes use M and W. Anything else is left unknown. */
+    private function convertGender($gender): ?string
+    {
+        switch (strtolower(trim((string) $gender))) {
+            case 'male':
+                return 'M';
+            case 'female':
+                return 'W';
+            default:
+                return null;
+        }
     }
 
     private function convertDate($date) {

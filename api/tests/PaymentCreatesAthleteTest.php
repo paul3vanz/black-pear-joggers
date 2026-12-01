@@ -53,7 +53,7 @@ class PaymentCreatesAthleteTest extends AppApiTestCase
     }
 
     /** Stores a payment the way FetchPaymentsController does, then fires the same event. */
-    private function receivePayment(array $overrides = []): Payment
+    private function receivePayment(array $overrides = [], ?string $gender = null): Payment
     {
         $row = $overrides + [
             'firstname' => 'Sam',
@@ -71,7 +71,7 @@ class PaymentCreatesAthleteTest extends AppApiTestCase
 
         $payment = Payment::updateOrCreate(['urn' => $row['urn'] ?? 3755708], $row);
 
-        Event::dispatch(new PaymentUpdateReceived($payment));
+        Event::dispatch(new PaymentUpdateReceived($payment, $gender));
 
         return $payment;
     }
@@ -89,6 +89,31 @@ class PaymentCreatesAthleteTest extends AppApiTestCase
         $this->assertNull($athlete->athlete_id);
         $this->assertSame('1975-03-04', substr($athlete->dob, 0, 10));
         $this->assertSame(1, Athlete::count());
+    }
+
+    public function testTheNewAthleteGetsTheGenderFromTheFeed()
+    {
+        $this->receivePayment(['urn' => 3755708], 'M');
+
+        $this->assertSame('M', Athlete::where('urn', 3755708)->first()->gender);
+    }
+
+    public function testAnExistingAthleteWithNoGenderGetsOneFromThePayment()
+    {
+        $this->makeAthlete(['id' => 7, 'urn' => 3755708, 'gender' => null]);
+
+        $this->receivePayment(['urn' => 3755708], 'W');
+
+        $this->assertSame('W', Athlete::find(7)->gender);
+    }
+
+    public function testAnExistingGenderIsNeverReplaced()
+    {
+        $this->makeAthlete(['id' => 7, 'urn' => 3755708, 'gender' => 'M']);
+
+        $this->receivePayment(['urn' => 3755708], 'W');
+
+        $this->assertSame('M', Athlete::find(7)->gender);
     }
 
     public function testTheNewAthleteGetsTheUrnFromTheFeedNotTheInsertId()
@@ -119,6 +144,96 @@ class PaymentCreatesAthleteTest extends AppApiTestCase
 
         $this->assertSame(1, Athlete::count());
         $this->assertSame(1, Payment::count());
+    }
+
+    // ----- the feed itself: the CSV the portal exports, through FetchPaymentsController -----
+
+    private const FEED_HEADER = 'URN,Title,Firstname,Lastname,DateofBirth,Gender,Amount,PaymentStatus,PaymentMethod,DatePaid,Reference,Email,MembershipType,Technical Officials Code of Conduct,Volunteer Code of Conduct,Senior Athletes Code of Conduct,Parent and Carer Code of Conduct,Children & Young People Code of Conduct,Coaches Code of Conduct,Club Welfare Officer Code of Conduct';
+
+    private function feedRow(int $urn, string $gender = 'Male', ?string $reference = null, string $dob = '21/07/1984'): string
+    {
+        $reference = $reference ?? "pi_$urn";
+
+        return "$urn,Mr,Sam,Social,$dob,$gender,32.50,Paid,Stripe,24/07/2026,$reference,sam$urn@example.com,BPJ affiliated membership (Jul-Mar),Accepted,Accepted,Accepted,Accepted,Accepted,Accepted,Accepted";
+    }
+
+    /** Runs the fetch against a pretend portal that logs in, then returns this CSV. */
+    private function fetchFeed(string $csv): array
+    {
+        $mock = new \GuzzleHttp\Handler\MockHandler([
+            new \GuzzleHttp\Psr7\Response(200, [], 'logged in'),
+            new \GuzzleHttp\Psr7\Response(200, [], $csv),
+        ]);
+
+        $controller = new \App\Http\Controllers\FetchPaymentsController();
+        $client = new ReflectionProperty($controller, 'client');
+        $client->setAccessible(true);
+        $client->setValue($controller, new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create($mock)]));
+
+        return $controller->fetchPayments();
+    }
+
+    public function testTheCurrentExportStoresPaymentsAndCreatesAthletesWithGender()
+    {
+        $this->fetchFeed(implode("\r\n", [
+            self::FEED_HEADER,
+            $this->feedRow(3755708, 'Male'),
+            $this->feedRow(3755709, 'Female'),
+            $this->feedRow(3755710, ''),
+        ]) . "\r\n");
+
+        $this->assertSame(3, Payment::count());
+        $this->assertSame(
+            [3755708 => 'M', 3755709 => 'W', 3755710 => null],
+            Athlete::orderBy('urn')->get()->mapWithKeys(fn ($a) => [(int) $a->urn => $a->gender])->all()
+        );
+        $this->assertSame('1984-07-21', substr(Athlete::where('urn', 3755708)->first()->dob, 0, 10));
+        $this->assertSame('2026-07-24', substr(Payment::find(3755708)->datePaid, 0, 10));
+    }
+
+    public function testTheOldDobColumnNameStillWorks()
+    {
+        $header = str_replace('DateofBirth', 'DOB', self::FEED_HEADER);
+
+        $this->fetchFeed($header . "\n" . $this->feedRow(3755708) . "\n");
+
+        $this->assertSame(1, Payment::count());
+        $this->assertSame('1984-07-21', substr(Payment::find(3755708)->dob, 0, 10));
+    }
+
+    public function testAByteOrderMarkOnTheFirstColumnIsIgnored()
+    {
+        $this->fetchFeed("\xEF\xBB\xBF" . self::FEED_HEADER . "\n" . $this->feedRow(3755708) . "\n");
+
+        $this->assertSame(1, Payment::count());
+    }
+
+    public function testAMissingColumnFailsOnceAndNamesIt()
+    {
+        $header = str_replace('DateofBirth,', '', self::FEED_HEADER);
+
+        try {
+            $this->fetchFeed($header . "\n" . $this->feedRow(3755708) . "\n");
+            $this->fail('Expected the missing column to be reported');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('missing the column(s) DateofBirth', $e->getMessage());
+            $this->assertStringContainsString('Columns found: URN, Title, Firstname', $e->getMessage());
+        }
+
+        $this->assertSame(0, Payment::count());
+    }
+
+    public function testOneBadRowDoesNotStopTheRestOfTheFeed()
+    {
+        // The second row reuses the first's Stripe reference, which the table does not allow.
+        $this->fetchFeed(implode("\n", [
+            self::FEED_HEADER,
+            $this->feedRow(3755708, 'Male', 'pi_same'),
+            $this->feedRow(3755709, 'Male', 'pi_same'),
+            $this->feedRow(3755710, 'Female'),
+        ]) . "\n");
+
+        $this->assertSame([3755708, 3755710], Payment::orderBy('urn')->pluck('urn')->map(fn ($u) => (int) $u)->all());
     }
 
     public function testAPaidSocialMemberCanLinkInTheApp()
