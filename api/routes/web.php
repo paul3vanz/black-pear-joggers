@@ -52,6 +52,8 @@ $router->get('/logs', 'LogsController@getLogs');
 $router->get('/payments', 'PaymentsController@getPayments');
 $router->get('/payments/fetch', 'FetchPaymentsController@fetchPayments');
 
+$router->post('/tools/commands/{command}', ['middleware' => 'auth', 'uses' => 'ToolsController@run']);
+
 $router->group(['prefix' => 'fetch'], function ($router) {
     $router->get('athletes', 'FetchAthletesController@queueAllFetchAthletes');
     $router->get('athlete/{athleteId}', 'FetchAthletesController@fetchAthlete');

@@ -1,5 +1,5 @@
 import { Button } from '@black-pear-joggers/button';
-import { config } from '@black-pear-joggers/core-services';
+import { config, post } from '@black-pear-joggers/core-services';
 import { Container } from '@black-pear-joggers/container';
 import { Stack } from '@black-pear-joggers/stack';
 import { useState } from 'react';
@@ -15,6 +15,78 @@ interface LoadingState {
   [key: string]: boolean;
 }
 
+interface CommandRun {
+  command: string;
+  exitCode: number | null;
+  output: string;
+  error: string | null;
+  log: { level: string; message: string; context: unknown }[];
+  logDropped: number;
+  deprecationsHidden: number;
+  durationMs: number;
+}
+
+/** The text of one log line, with its context (urn, error and so on) after the message. */
+function logLine(line: CommandRun['log'][number]) {
+  const context = line.context ? ` ${JSON.stringify(line.context)}` : '';
+
+  return `${line.level.toUpperCase().padEnd(7)} ${line.message}${context}`;
+}
+
+/** What a command run from the tools page printed and logged. */
+function CommandOutput(props: { run: CommandRun }) {
+  const { run } = props;
+  const failed = run.error !== null || (run.exitCode !== null && run.exitCode !== 0);
+
+  return (
+    <div>
+      <p className="text-sm text-gray-600">
+        <code>{run.command}</code> finished in{' '}
+        {(run.durationMs / 1000).toFixed(1)}s
+        {run.exitCode !== null && <> with exit code {run.exitCode}</>}.
+      </p>
+
+      {run.error && (
+        <p className="text-red-700 font-medium break-words">{run.error}</p>
+      )}
+
+      {!failed && run.log.length === 0 && !run.output && (
+        <p>It ran and logged nothing.</p>
+      )}
+
+      {run.output && (
+        <>
+          <h4 className="font-semibold">Output</h4>
+          <pre className="text-sm whitespace-pre-wrap break-words bg-gray-100 p-3 rounded border max-h-96 overflow-auto">
+            {run.output}
+          </pre>
+        </>
+      )}
+
+      {run.log.length > 0 && (
+        <>
+          <h4 className="font-semibold">Log ({run.log.length} lines)</h4>
+          <pre className="text-sm whitespace-pre-wrap break-words bg-gray-100 p-3 rounded border max-h-96 overflow-auto">
+            {run.log.map(logLine).join('\n')}
+          </pre>
+        </>
+      )}
+
+      {run.logDropped > 0 && (
+        <p className="text-sm text-gray-600">
+          {run.logDropped} more log lines were not shown.
+        </p>
+      )}
+
+      {run.deprecationsHidden > 0 && (
+        <p className="text-sm text-gray-600">
+          {run.deprecationsHidden} PHP deprecation notices were hidden.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * Say what happened in a sentence where we recognise the shape of the reply,
  * and fall back to the raw JSON where we do not. Queueing the whole club used
@@ -22,6 +94,10 @@ interface LoadingState {
  */
 function ResultBody(props: { data: any }) {
   const { data } = props;
+
+  if (data && typeof data === 'object' && Array.isArray(data.log)) {
+    return <CommandOutput run={data as CommandRun} />;
+  }
 
   if (data && typeof data === 'object' && typeof data.queued === 'number') {
     return (
@@ -55,11 +131,17 @@ export default function Tools() {
 
   const isAnyLoading = Object.values(loading).some(Boolean);
 
-  const handleApiCall = async (endpoint: string, buttonKey: string) => {
+  // The older buttons call open endpoints with a plain GET. Commands that run
+  // on the server need the signed-in admin's token, which `post` sends.
+  const handleApiCall = async (
+    endpoint: string,
+    buttonKey: string,
+    authenticated = false
+  ) => {
     setLoading((prev) => ({ ...prev, [buttonKey]: true }));
 
     try {
-      const response = await fetch(endpoint);
+      const response = authenticated ? await post(endpoint) : await fetch(endpoint);
       const data = await response.text();
 
       let parsedData: any;
@@ -147,6 +229,56 @@ export default function Tools() {
             }
           />
         </p>
+
+        <h2>Run now</h2>
+
+        <p className="text-sm text-gray-600">
+          Runs a scheduled job straight away instead of waiting for its next
+          turn (every 6 hours for the first two, midnight for registrations)
+          and shows what it logged. A full run can take a minute or more.
+        </p>
+
+        {[
+          {
+            key: 'runFetchPayments',
+            command: 'fetch-payments',
+            text: 'Fetch payments',
+            running: 'Fetching payments...',
+            help: 'Downloads the payments export from MyAthletics, stores each payment, and adds an athlete for any payer who is not yet one.',
+          },
+          {
+            key: 'runFetchMemberships',
+            command: 'fetch-memberships',
+            text: 'Fetch memberships',
+            running: 'Fetching memberships...',
+            help: 'Refreshes the membership table from England Athletics.',
+          },
+          {
+            key: 'runProcessRegistrations',
+            command: 'process-registrations',
+            text: 'Process registrations',
+            running: 'Processing registrations...',
+            help: 'Creates registrations for new members and turns verified ones into athletes.',
+          },
+        ].map((job) => (
+          <div key={job.key} className="mb-4">
+            <p>
+              <Button
+                text={loading[job.key] ? job.running : job.text}
+                onClick={() =>
+                  // One run at a time: two fetches at once would write the same rows.
+                  !isAnyLoading &&
+                  handleApiCall(
+                    `${config.baseApiUrl}/tools/commands/${job.command}`,
+                    job.key,
+                    true
+                  )
+                }
+              />
+            </p>
+            <p className="text-sm text-gray-600">{job.help}</p>
+          </div>
+        ))}
 
         {Object.keys(results).length > 0 && (
           <>
