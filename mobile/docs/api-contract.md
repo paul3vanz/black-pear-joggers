@@ -498,6 +498,17 @@ groups. `summary` is computed for the caller.
     `message`, `leader_exists`, `session_cancelled`, `session_past`). 403 for anyone else who
     names another member (the coordinator too), 404 for a member not in this club, 422 when
     `memberId` is not a uuid. A `memberId` equal to the caller's own is the same as omitting it.
+  - Instead of `memberId`, `"athleteId": <athletes.id>` names someone who has never linked (no
+    `club_members` row yet). The row is made when the leader is saved (display name from the athlete,
+    `status` from their membership, no roles, no login), so a refused request leaves nothing behind;
+    if they link later the app finds that row by athlete and keeps the leadership. An athlete who
+    already has a row uses it. 404 for an unknown athlete or one who deleted their account, 422 when
+    both ids are sent or `athleteId` is not an integer, 403 for anyone but committee/admin.
+- `GET …/members?q=&unregistered=1` (committee/admin) adds `"unregistered": [{ "athleteId", "displayName",
+  "status" }]` next to `items`: athletes of any status (`active` ones first, then `lapsed`) with no club member
+  row, matched by every word of `q` against first and last name, `q` at least 2 characters (else empty), up to
+  20. A member who deleted their account is left out. Without
+  the parameter the response is unchanged. Never carries urn or date of birth.
 - `DELETE …/groups/{id}/leaders/me` → the Group. Marks the caller's leader row
   withdrawn. If that was the last confirmed leader and the session mode is `paced`
   or `single`, the group becomes `needs_leader`. Groups in `routes` and `open`

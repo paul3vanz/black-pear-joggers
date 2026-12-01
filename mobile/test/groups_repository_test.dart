@@ -501,6 +501,32 @@ void main() {
       },
     );
 
+    test('setLeaderByAthlete names someone who has never linked', () async {
+      await seedSession(
+        db,
+        'a',
+        groups: [groupJson('g1', status: 'needs_leader')],
+        summary: summaryJson(groupCount: 1),
+      );
+      await setup({
+        'POST /app/clubs/1/groups/g1/leaders': FakeResponse(
+          200,
+          groupJson('g1', leaders: [leaderJson('new-member', name: 'Sam Bee')]),
+        ),
+      });
+
+      final g = await repo.setLeaderByAthlete('a', 'g1', 301);
+
+      expect(adapter.requests.single.data, {
+        'athleteId': 301,
+        'role': 'leader',
+      });
+      expect(g.leaders.single.displayName, 'Sam Bee');
+      expect((await groups()).single.leaders.single.memberId, 'new-member');
+      // Not my attendance that changed.
+      expect(await db.select(db.myAttendance).get(), isEmpty);
+    });
+
     test('errors propagate and leave the cache alone', () async {
       await seedSession(db, 'a', groups: [], summary: summaryJson());
       await setup({
@@ -812,6 +838,51 @@ void main() {
       expect(adapter.requests.last.data, {'roles': <String>[]});
       expect(updated.isLeader, isFalse);
     });
+
+    test(
+      'searchWithUnregistered asks for the unregistered and reads them',
+      () async {
+        final adapter = FakeAdapter({
+          'GET /app/clubs/1/members': const FakeResponse(200, {
+            'items': [
+              {'memberId': 'm1', 'displayName': 'Sam Ray', 'status': 'active'},
+            ],
+            'unregistered': [
+              {'athleteId': 301, 'displayName': 'Sam Bee', 'status': 'active'},
+            ],
+          }),
+        });
+        final repo = MembersRepository(fakeDio(adapter));
+
+        final found = await repo.searchWithUnregistered(1, 'sam');
+
+        expect(adapter.requests.single.queryParameters, {
+          'q': 'sam',
+          'limit': 50,
+          'unregistered': 1,
+        });
+        expect(found.members.single.memberId, 'm1');
+        expect(found.unregistered.single.athleteId, 301);
+        expect(found.unregistered.single.displayName, 'Sam Bee');
+      },
+    );
+
+    test(
+      'an older server with no unregistered list gives an empty one',
+      () async {
+        final repo = MembersRepository(
+          fakeDio(
+            FakeAdapter({
+              'GET /app/clubs/1/members': const FakeResponse(200, {
+                'items': <Object>[],
+              }),
+            }),
+          ),
+        );
+        final found = await repo.searchWithUnregistered(1, 'sam');
+        expect(found.unregistered, isEmpty);
+      },
+    );
 
     test('403 is an ApiException', () async {
       final repo = MembersRepository(

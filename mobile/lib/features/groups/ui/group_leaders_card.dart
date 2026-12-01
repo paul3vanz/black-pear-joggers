@@ -81,16 +81,24 @@ class GroupLeadersCard extends ConsumerWidget {
   }
 
   Future<void> _set(BuildContext context, WidgetRef ref) async {
-    final pick = await showMemberPicker(context, title: 'Set leader');
+    final pick = await showMemberPicker(
+      context,
+      title: 'Set leader',
+      // Includes members who have never linked, so a leader who is not
+      // registered yet can still be put on the group.
+      includeUnregistered: true,
+    );
     final member = pick?.member;
-    if (member == null || !context.mounted) return;
+    final unregistered = pick?.unregistered;
+    final name = member?.displayName ?? unregistered?.displayName;
+    if (name == null || !context.mounted) return;
     var role = 'leader';
     if (hasLeaderRole(group)) {
       // The group has its leader: the only way to add a person is as a helper.
       final chosen = await showDialog<String>(
         context: context,
         builder: (dialog) => SimpleDialog(
-          title: Text('How will ${member.displayName} help lead?'),
+          title: Text('How will $name help lead?'),
           children: [
             for (final (value, label) in roleOptionsFor(group))
               SimpleDialogOption(
@@ -103,14 +111,19 @@ class GroupLeadersCard extends ConsumerWidget {
       if (chosen == null || !context.mounted) return;
       role = chosen;
     }
+    final repo = ref.read(groupsRepositoryProvider);
     await runWrite(
       context,
       ref,
-      () => ref
-          .read(groupsRepositoryProvider)
-          .setLeader(sessionId, group.id, member.memberId, role: role),
-      success:
-          '${member.displayName} is set as ${_roleLabel(role).toLowerCase()}',
+      () => member != null
+          ? repo.setLeader(sessionId, group.id, member.memberId, role: role)
+          : repo.setLeaderByAthlete(
+              sessionId,
+              group.id,
+              unregistered!.athleteId,
+              role: role,
+            ),
+      success: '$name is set as ${_roleLabel(role).toLowerCase()}',
       errorMessage: _message,
     );
   }

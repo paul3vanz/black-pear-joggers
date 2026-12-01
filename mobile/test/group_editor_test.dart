@@ -783,6 +783,81 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('Set leader can pick someone who is not registered yet', (
+      tester,
+    ) async {
+      await pumpEditor(
+        tester,
+        roles: ['committee'],
+        groupId: 'g',
+        groups: [groupJson('g', status: 'needs_leader')],
+        routes: {
+          'GET /app/clubs/1/members': const FakeResponse(200, {
+            'items': [
+              {'memberId': 'm1', 'displayName': 'Sam Ray', 'status': 'active'},
+            ],
+            'unregistered': [
+              {'athleteId': 301, 'displayName': 'Sam Bee', 'status': 'active'},
+            ],
+          }),
+          'POST /app/clubs/1/groups/g/leaders': FakeResponse(
+            200,
+            groupJson('g', leaders: [leaderJson('made', name: 'Sam Bee')]),
+          ),
+        },
+      );
+
+      await tester.tap(find.byKey(const ValueKey('set-leader')));
+      await tester.pumpAndSettle();
+      expect(find.text('Not registered in the app yet'), findsOneWidget);
+      expect(find.text('Sam Ray'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('athlete-301')));
+      await settle(tester);
+
+      final body = sent(
+        adapter,
+        'POST',
+        '/app/clubs/1/groups/g/leaders',
+      ).single.data;
+      expect(body, {'athleteId': 301, 'role': 'leader'});
+      await unmount(tester);
+    });
+
+    testWidgets('Set leader still picks a registered member by id', (
+      tester,
+    ) async {
+      await pumpEditor(
+        tester,
+        roles: ['committee'],
+        groupId: 'g',
+        groups: [groupJson('g', status: 'needs_leader')],
+        routes: {
+          'GET /app/clubs/1/members': const FakeResponse(200, {
+            'items': [
+              {'memberId': 'm1', 'displayName': 'Sam Ray', 'status': 'active'},
+            ],
+            'unregistered': <Object>[],
+          }),
+          'POST /app/clubs/1/groups/g/leaders': FakeResponse(
+            200,
+            groupJson('g', leaders: [leaderJson('m1', name: 'Sam Ray')]),
+          ),
+        },
+      );
+
+      await tester.tap(find.byKey(const ValueKey('set-leader')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('m1')));
+      await settle(tester);
+
+      expect(
+        sent(adapter, 'POST', '/app/clubs/1/groups/g/leaders').single.data,
+        {'memberId': 'm1', 'role': 'leader'},
+      );
+      await unmount(tester);
+    });
+
     testWidgets('a group with no leader says so', (tester) async {
       await pumpEditor(
         tester,

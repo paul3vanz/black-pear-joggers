@@ -1233,3 +1233,10 @@ committee/admin only (403 otherwise, the run coordinator included), and any club
 is marked going in the group, the one-leader-per-run and one-`leader`-per-group rules still apply (409 `already_leading` names them),
 and removing never deletes the group (it becomes `needs_leader`). No notification is sent to the named member. In the app it is the
 "Leaders" card on Edit group (`GroupLeadersCard`, reusing the member picker). Hand SQL for the same job: `api/database/manual/2026_12_set_group_leader.sql`.
+
+**D152 — A leader can be picked who has never linked (2026-12-01), extends D151.** "Set leader" also searches current members who have no
+`club_members` row yet (`GET /members?q=&unregistered=1`, name search of 2+ characters, any athlete with current ones first, 20 at most,
+opt-in so installed apps are unaffected). Naming one sends `athleteId`; the server then makes the member row (no roles, no login) as part of
+saving the leader, so nothing is left behind when the request is refused. When that person later links, `POST /link` finds the row by athlete
+and reuses it, so they are already leading. Lapsed athletes are offered too, marked "Lapsed" (2026-12-01 follow-up): `Athlete::active` only
+looks at the first payments row and a registered competitive membership, so filtering on it hid real members.

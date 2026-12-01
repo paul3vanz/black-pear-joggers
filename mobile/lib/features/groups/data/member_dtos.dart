@@ -93,3 +93,25 @@ class MemberItem {
 
   bool get isLeader => roles.contains('leader');
 }
+
+/// A current member who has never linked, so has no club member row yet
+/// (`GET …/members?unregistered=1`). Named a leader by [athleteId]; the server
+/// makes their member row when it saves the leader.
+class UnregisteredMember {
+  const UnregisteredMember({
+    required this.athleteId,
+    required this.displayName,
+    this.status = 'active',
+  });
+
+  final int athleteId;
+  final String displayName;
+  final String status;
+
+  factory UnregisteredMember.fromJson(Map<String, Object?> json) =>
+      UnregisteredMember(
+        athleteId: (json['athleteId'] as num?)?.toInt() ?? 0,
+        displayName: json['displayName'] as String? ?? '',
+        status: json['status'] as String? ?? 'active',
+      );
+}

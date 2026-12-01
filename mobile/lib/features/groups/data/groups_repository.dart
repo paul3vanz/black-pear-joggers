@@ -371,6 +371,27 @@ class GroupsRepository {
     );
   }
 
+  /// Committee/admin: the member with [athleteId], who has never linked and so
+  /// has no club member row, becomes a leader of [groupId]. The server makes
+  /// the member row as it saves the leader (and reuses it when they link later).
+  Future<Group> setLeaderByAthlete(
+    String sessionId,
+    String groupId,
+    int athleteId, {
+    String role = 'leader',
+  }) async {
+    final clubId = await _clubOf(sessionId);
+    return _merge(
+      clubId,
+      await guardApi(
+        () => _dio.post<Object?>(
+          '/app/clubs/$clubId/groups/$groupId/leaders',
+          data: {'athleteId': athleteId, 'role': role},
+        ),
+      ),
+    );
+  }
+
   /// Committee/admin: [memberId] stops leading [groupId]. The group becomes
   /// `needs_leader` when it was the last leader (never deleted). Removing
   /// yourself is the same as [withdrawAsLeader].

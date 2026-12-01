@@ -35,6 +35,32 @@ class MembersRepository {
     ];
   }
 
+  /// Like [search], and also the current members who have never linked (no
+  /// member row yet), found by name (two characters or more), for naming a
+  /// leader who is not registered in the app.
+  Future<({List<MemberItem> members, List<UnregisteredMember> unregistered})>
+  searchWithUnregistered(int clubId, String q, {int limit = 50}) async {
+    final body = jsonObject(
+      await guardApi(
+        () => _dio.get<Object?>(
+          '/app/clubs/$clubId/members',
+          queryParameters: {'q': q, 'limit': limit, 'unregistered': 1},
+        ),
+      ),
+    );
+    return (
+      members: [
+        for (final item in (body['items'] as List<Object?>? ?? const []))
+          if (item is Map) MemberItem.fromJson(Map<String, Object?>.from(item)),
+      ],
+      unregistered: [
+        for (final item in (body['unregistered'] as List<Object?>? ?? const []))
+          if (item is Map)
+            UnregisteredMember.fromJson(Map<String, Object?>.from(item)),
+      ],
+    );
+  }
+
   /// Replaces [memberId]'s role set (e.g. `['leader']`) and returns the member.
   Future<MemberItem> setRoles(
     int clubId,

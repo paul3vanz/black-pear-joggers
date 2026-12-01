@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ManagesGroups;
+use App\Models\Athlete;
 use App\Models\ClubMember;
 use App\Models\ClubSession;
 use App\Models\EventLocation;
@@ -11,6 +12,7 @@ use App\Models\SessionGroup;
 use App\Models\SessionGroupLeader;
 use App\Models\SessionRoute;
 use App\Services\GroupPresenter;
+use App\Services\MemberPresenter;
 use App\Services\RunNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -589,7 +591,7 @@ class AppGroupController extends Controller
      * @OA\Post(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/groups/{id}/leaders",
-     *   summary="The caller joins the group as leader, co_leader or backmarker (any linked member). Committee and admin may pass memberId to set another member of the club as leader instead (403 for anyone else, 404 for an unknown member); the member is marked going in the group. A needs_leader group becomes active. 409 already_leading (with groupId) when they already lead another group of the run; 409 leader_exists for role leader when the group already has a confirmed leader. Re-joining the same group is idempotent.",
+     *   summary="The caller joins the group as leader, co_leader or backmarker (any linked member). Committee and admin may pass memberId to set another member of the club as leader instead (403 for anyone else, 404 for an unknown member); the member is marked going in the group. Or athleteId (instead of memberId) for a current or past member who has not linked yet: their club member row is created on the spot (404 for an unknown athlete, or a member who deleted their account). A needs_leader group becomes active. 409 already_leading (with groupId) when they already lead another group of the run; 409 leader_exists for role leader when the group already has a confirmed leader. Re-joining the same group is idempotent.",
      *   security={{"bearerAuth":{}}},
      *   @OA\RequestBody(required=false, @OA\JsonContent(@OA\Property(property="role", type="string"), @OA\Property(property="memberId", type="string", format="uuid"))),
      *   @OA\Response(response=200, description="The group"),
@@ -610,9 +612,11 @@ class AppGroupController extends Controller
             return $this->notFound('No such group.');
         }
 
-        // Committee and admin can name the leader (memberId); everyone else can only join themselves.
+        // Committee and admin can name the leader (memberId, or athleteId for someone who has no member
+        // row yet); everyone else can only join themselves.
         $targetId = $request->input('memberId');
-        $forOther = $targetId !== null && $targetId !== $caller->id;
+        $athleteId = $request->input('athleteId');
+        $forOther = ($targetId !== null && $targetId !== $caller->id) || $athleteId !== null;
 
         if ($forOther && !$this->isManager($caller)) {
             return $this->forbidden('Only the committee can set another member as leader.');
@@ -621,13 +625,43 @@ class AppGroupController extends Controller
         $validator = $this->makeValidator($request->all(), [
             'role' => 'nullable|in:' . implode(',', SessionGroupLeader::ROLES),
             'memberId' => 'nullable|uuid',
+            'athleteId' => 'nullable|integer',
         ]);
 
         if ($validator->fails()) {
             return $this->validationFailed($validator);
         }
 
-        if ($forOther) {
+        if ($targetId !== null && $athleteId !== null) {
+            return $this->invalidField('athleteId', 'Send memberId or athleteId, not both.');
+        }
+
+        if ($athleteId !== null) {
+            $athlete = Athlete::find((int) $athleteId);
+
+            if (!$athlete) {
+                return $this->notFound('No such athlete.');
+            }
+
+            // The club member row of someone who has not linked yet is only made when the leader is saved
+            // (below, in the transaction), so a refused request leaves nothing behind. If they link later
+            // the app finds this row by athlete and reuses it.
+            $member = ClubMember::withTrashed()->where('club_id', $club->id)->where('athlete_id', $athlete->id)->first();
+
+            if ($member && $member->trashed()) {
+                return $this->notFound('No such member.'); // they deleted their account
+            }
+
+            if (!$member) {
+                $athlete->load(['membership', 'payments']);
+                $member = new ClubMember([
+                    'club_id' => $club->id,
+                    'athlete_id' => $athlete->id,
+                    'display_name' => trim($athlete->first_name . ' ' . $athlete->last_name),
+                    'status' => MemberPresenter::statusFor($athlete),
+                ]);
+            }
+        } elseif ($forOther) {
             $member = ClubMember::where('club_id', $club->id)->find($targetId);
 
             if (!$member) {
@@ -643,13 +677,16 @@ class AppGroupController extends Controller
 
         // One group per leader and one `leader` per group (D108); event groups have no leaders to limit.
         if (!$group->session->isEventMode() && $group->kind !== 'event') {
-            if ($led = $this->groupLedIn($group->session, $member, $group)) {
+            // A member row that does not exist yet cannot lead anything, and any current leader is "another".
+            if ($member->exists && ($led = $this->groupLedIn($group->session, $member, $group))) {
                 return $this->alreadyLeading($led, $forOther ? $member->display_name . ' is already leading a group on this run.' : null);
             }
 
             if ($role === 'leader' && SessionGroupLeader::where('group_id', $group->id)
                 ->where('status', SessionGroupLeader::CONFIRMED)->where('role', 'leader')
-                ->where('member_id', '!=', $member->id)->exists()) {
+                ->when($member->exists, function ($query) use ($member) {
+                    $query->where('member_id', '!=', $member->id);
+                })->exists()) {
                 return response()->json([
                     'error' => 'leader_exists',
                     'message' => 'This group already has a leader. Join as co-leader or backmarker.',
@@ -658,6 +695,10 @@ class AppGroupController extends Controller
         }
 
         DB::transaction(function () use ($club, $member, $group, $role) {
+            if (!$member->exists) {
+                $member->save();
+            }
+
             $row = SessionGroupLeader::where('group_id', $group->id)->where('member_id', $member->id)->first();
 
             if ($row) {

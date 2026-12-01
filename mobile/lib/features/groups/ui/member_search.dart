@@ -25,10 +25,15 @@ class MemberSearchList extends ConsumerStatefulWidget {
   const MemberSearchList({
     super.key,
     required this.onSelect,
+    this.onSelectUnregistered,
     this.debounce = const Duration(milliseconds: 300),
   });
 
   final void Function(MemberItem member) onSelect;
+
+  /// When set, a search also lists current members who have never linked (no
+  /// member row yet) under their own heading, and tapping one calls this.
+  final void Function(UnregisteredMember member)? onSelectUnregistered;
   final Duration debounce;
 
   @override
@@ -41,6 +46,7 @@ class MemberSearchListState extends ConsumerState<MemberSearchList> {
   final _controller = TextEditingController();
   Timer? _timer;
   List<MemberItem> _items = const [];
+  List<UnregisteredMember> _unregistered = const [];
   Object? _error;
   bool _loading = true;
   int _generation = 0;
@@ -81,14 +87,24 @@ class MemberSearchListState extends ConsumerState<MemberSearchList> {
       _error = null;
     });
     try {
-      final items = await repo.search(
-        clubId,
-        _controller.text.trim(),
-        limit: pageSize,
-      );
+      final q = _controller.text.trim();
+      var unregistered = const <UnregisteredMember>[];
+      List<MemberItem> items;
+      if (widget.onSelectUnregistered != null) {
+        final found = await repo.searchWithUnregistered(
+          clubId,
+          q,
+          limit: pageSize,
+        );
+        items = found.members;
+        unregistered = found.unregistered;
+      } else {
+        items = await repo.search(clubId, q, limit: pageSize);
+      }
       if (!mounted || generation != _generation) return;
       setState(() {
         _items = items;
+        _unregistered = unregistered;
         _loading = false;
       });
     } on Object catch (e) {
@@ -98,6 +114,45 @@ class MemberSearchListState extends ConsumerState<MemberSearchList> {
         _loading = false;
       });
     }
+  }
+
+  /// Members who have not registered in the app yet, under a heading, or a
+  /// hint to type a name while there is nothing to search for yet.
+  List<Widget> _unregisteredRows(ThemeData theme) {
+    if (_unregistered.isEmpty) {
+      if (_controller.text.trim().length >= 2) return const [];
+      return [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            "Type a name to also find members who haven't registered in the "
+            'app yet.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+      ];
+    }
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Text(
+          'Not registered in the app yet',
+          style: theme.textTheme.titleSmall,
+        ),
+      ),
+      for (final u in _unregistered)
+        ListTile(
+          key: ValueKey('athlete-${u.athleteId}'),
+          leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+          title: Text(u.displayName),
+          subtitle: Text(
+            u.status == 'active'
+                ? 'Not registered in the app'
+                : 'Not registered in the app · Lapsed',
+          ),
+          onTap: () => widget.onSelectUnregistered!(u),
+        ),
+    ];
   }
 
   @override
@@ -118,7 +173,10 @@ class MemberSearchListState extends ConsumerState<MemberSearchList> {
             ],
           ),
         ),
-      if (!_loading && _error == null && _items.isEmpty)
+      if (!_loading &&
+          _error == null &&
+          _items.isEmpty &&
+          _unregistered.isEmpty)
         const Padding(
           padding: EdgeInsets.all(16),
           child: Text('No members found.'),
@@ -140,6 +198,7 @@ class MemberSearchListState extends ConsumerState<MemberSearchList> {
             style: theme.textTheme.bodySmall,
           ),
         ),
+      if (widget.onSelectUnregistered != null) ..._unregisteredRows(theme),
     ];
     final field = Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
