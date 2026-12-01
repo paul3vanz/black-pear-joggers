@@ -11,6 +11,7 @@ use DB;
 use Log;
 use DateTime;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 
 class FetchPaymentsController extends Controller
 {
@@ -38,9 +39,27 @@ class FetchPaymentsController extends Controller
      * @OA\Get(
      *   tags={"Fetch"},
      *   path="/payments/fetch",
-     *   summary="Fetch membership payments and store any new or changed records",
-     *   @OA\Response(response=200, description="OK"),
+     *   summary="Fetch membership payments and store any new or changed records (counts only)",
+     *   security={{"bearerAuth":{}}},
+     *   @OA\Response(response=200, description="How many payments were in the export and how many were stored"),
+     *   @OA\Response(response=403, description="Forbidden"),
      * )
+     */
+    public function fetchPaymentsRequest()
+    {
+        // Returned by hand: this app's exception handler turns abort(403) into a 500.
+        if (!Gate::allows('athletes:admin')) {
+            return response()->json(['error' => 'forbidden', 'message' => 'You do not have permission to do this.'], 403);
+        }
+
+        return response()->json($this->fetchPayments());
+    }
+
+    /**
+     * Downloads the payments export and stores it. Returns counts only: the rows hold
+     * members' emails and dates of birth, so they must never be handed back to a caller.
+     *
+     * @return array{total: int, saved: int, failed: int}
      */
     public function fetchPayments()
     {
@@ -139,7 +158,7 @@ class FetchPaymentsController extends Controller
             Log::error('Some payments could not be stored', ['failed' => $failed, 'total' => count($membershipPayments)]);
         }
 
-        return $membershipPayments;
+        return ['total' => count($membershipPayments), 'saved' => $saved, 'failed' => $failed];
     }
 
     private function parseCsv($csv) {

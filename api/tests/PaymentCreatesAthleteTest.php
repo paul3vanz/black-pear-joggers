@@ -52,6 +52,31 @@ class PaymentCreatesAthleteTest extends AppApiTestCase
         });
     }
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The base test auth has no permissions; let a header supply them.
+        $this->app['auth']->viaRequest('api', function ($request) {
+            return $request->header('X-Test-Sub')
+                ? [
+                    'sub' => $request->header('X-Test-Sub'),
+                    'permissions' => array_filter(explode(',', (string) $request->header('X-Test-Permissions'))),
+                ]
+                : null;
+        });
+    }
+
+    /** GET as a signed-in user with the given permissions, or as nobody when $sub is null. */
+    private function getAs(string $uri, ?string $sub, string $permissions = ''): array
+    {
+        $this->app['auth']->forgetGuards();
+
+        $this->json('GET', $uri, [], $sub ? ['X-Test-Sub' => $sub, 'X-Test-Permissions' => $permissions] : []);
+
+        return [$this->response->getStatusCode(), $this->response->getContent()];
+    }
+
     /** Stores a payment the way FetchPaymentsController does, then fires the same event. */
     private function receivePayment(array $overrides = [], ?string $gender = null): Payment
     {
@@ -175,13 +200,15 @@ class PaymentCreatesAthleteTest extends AppApiTestCase
 
     public function testTheCurrentExportStoresPaymentsAndCreatesAthletesWithGender()
     {
-        $this->fetchFeed(implode("\r\n", [
+        $result = $this->fetchFeed(implode("\r\n", [
             self::FEED_HEADER,
             $this->feedRow(3755708, 'Male'),
             $this->feedRow(3755709, 'Female'),
             $this->feedRow(3755710, ''),
         ]) . "\r\n");
 
+        // Counts only: the rows hold emails and dates of birth and are never handed back.
+        $this->assertSame(['total' => 3, 'saved' => 3, 'failed' => 0], $result);
         $this->assertSame(3, Payment::count());
         $this->assertSame(
             [3755708 => 'M', 3755709 => 'W', 3755710 => null],
@@ -234,6 +261,76 @@ class PaymentCreatesAthleteTest extends AppApiTestCase
         ]) . "\n");
 
         $this->assertSame([3755708, 3755710], Payment::orderBy('urn')->pluck('urn')->map(fn ($u) => (int) $u)->all());
+    }
+
+    // ----- the payments endpoints hold emails and dates of birth: admins only -----
+
+    public function testPaymentsNeedASignedInUser()
+    {
+        $this->receivePayment(['urn' => 3755708]);
+
+        [$status, $body] = $this->getAs('/payments', null);
+
+        $this->assertSame(401, $status);
+        $this->assertStringNotContainsString('sam@example.com', $body);
+    }
+
+    public function testPaymentsNeedTheAdminPermission()
+    {
+        $this->receivePayment(['urn' => 3755708]);
+
+        foreach (['', 'members:read'] as $permissions) {
+            [$status, $body] = $this->getAs('/payments', 'member|1', $permissions);
+
+            $this->assertSame(403, $status);
+            $this->assertStringNotContainsString('sam@example.com', $body);
+        }
+    }
+
+    public function testAnAdminCanListPayments()
+    {
+        $this->receivePayment(['urn' => 3755708]);
+
+        [$status, $body] = $this->getAs('/payments', 'admin|1', 'athletes:admin');
+
+        $this->assertSame(200, $status);
+        $this->assertSame(3755708, (int) json_decode($body, true)[0]['urn']);
+    }
+
+    public function testTheFetchRouteNeedsASignedInAdmin()
+    {
+        [$status] = $this->getAs('/payments/fetch', null);
+        $this->assertSame(401, $status);
+
+        [$status] = $this->getAs('/payments/fetch', 'member|1', 'members:read');
+        $this->assertSame(403, $status);
+
+        $this->assertSame(0, Payment::count());
+    }
+
+    public function testTheFetchRouteReturnsCountsNotTheRows()
+    {
+        // Make the route's controller use a pretend portal instead of the real one.
+        $mock = new \GuzzleHttp\Handler\MockHandler([
+            new \GuzzleHttp\Psr7\Response(200, [], 'logged in'),
+            new \GuzzleHttp\Psr7\Response(200, [], self::FEED_HEADER . "\n" . $this->feedRow(3755708) . "\n"),
+        ]);
+        $this->app->bind(\App\Http\Controllers\FetchPaymentsController::class, function () use ($mock) {
+            $controller = new \App\Http\Controllers\FetchPaymentsController();
+            $client = new ReflectionProperty($controller, 'client');
+            $client->setAccessible(true);
+            $client->setValue($controller, new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create($mock)]));
+
+            return $controller;
+        });
+
+        [$status, $body] = $this->getAs('/payments/fetch', 'admin|1', 'athletes:admin');
+
+        $this->assertSame(200, $status);
+        $this->assertSame(['total' => 1, 'saved' => 1, 'failed' => 0], json_decode($body, true));
+        $this->assertStringNotContainsString('example.com', $body);
+        $this->assertStringNotContainsString('1984', $body);
+        $this->assertSame(1, Payment::count());
     }
 
     public function testAPaidSocialMemberCanLinkInTheApp()

@@ -49,8 +49,9 @@ $router->get('/events', 'EventController@getEvents');
 
 $router->get('/logs', 'LogsController@getLogs');
 
-$router->get('/payments', 'PaymentsController@getPayments');
-$router->get('/payments/fetch', 'FetchPaymentsController@fetchPayments');
+// Payments hold members' emails and dates of birth: signed-in admins only.
+$router->get('/payments', ['middleware' => 'auth', 'uses' => 'PaymentsController@getPayments']);
+$router->get('/payments/fetch', ['middleware' => 'auth', 'uses' => 'FetchPaymentsController@fetchPaymentsRequest']);
 
 $router->post('/tools/commands/{command}', ['middleware' => 'auth', 'uses' => 'ToolsController@run']);
 
