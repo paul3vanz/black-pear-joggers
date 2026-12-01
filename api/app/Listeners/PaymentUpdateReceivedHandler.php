@@ -5,46 +5,41 @@ namespace App\Listeners;
 use Log;
 use App\Events\PaymentUpdateReceived;
 use App\Models\Athlete;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class PaymentUpdateReceivedHandler
 {
     /**
-     * Create the event listener.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        //
-    }
-
-    /**
      * Handle the event.
+     *
+     * Some members (social members, for example) are not in the England Athletics
+     * membership list, so they never become an athlete that way and cannot link
+     * their membership on the website or in the app. A payment carries their URN,
+     * name and date of birth, so when its URN has no athlete yet we create one.
+     * The payment feed has no gender, so that stays null until it is set another way.
+     *
+     * An existing athlete is never changed here: the membership list and
+     * registrations are the better source for the details of the people in them.
      *
      * @param  PaymentUpdateReceived  $event
      * @return void
      */
     public function handle(PaymentUpdateReceived $event)
     {
-        Log::info('handler: payment update', [$event->payment]);
+        $payment = $event->payment;
 
-        // Check for matching URN
-        $athlete = Athlete::where('urn', '=', $event->payment['urn']);
-
-        if (!$athlete) {
-            // If not found, insert athlete
-            Athlete::create([
-                // 'id' => $request->input('id'),
-                'urn' => $event->payment['urn'],
-                'athlete_id' => null,
-                'first_name' => $event->payment['firstname'],
-                'last_name' => $event->payment['lastname'],
-                'gender' => null,
-                'dob' => $event->payment['dob']
-            ]);
+        if (Athlete::where('urn', $payment->urn)->exists()) {
+            return;
         }
 
+        $athlete = Athlete::create([
+            'urn' => $payment->urn,
+            'athlete_id' => null,
+            'first_name' => trim($payment->firstname),
+            'last_name' => trim($payment->lastname),
+            'gender' => null,
+            'dob' => $payment->dob,
+        ]);
+
+        Log::info('Created athlete from payment', ['athleteId' => $athlete->id, 'urn' => $payment->urn]);
     }
 }

@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Model;
 final class Payment extends Model
 {
     protected $primaryKey = 'urn';
+
+    // urn is the member's number from the feed, not an auto-increment column. Left incrementing,
+    // Eloquent overwrites it with the last insert id (0) when a payment is first created.
+    public $incrementing = false;
+
     protected $fillable = [
         'urn',
         'firstname',

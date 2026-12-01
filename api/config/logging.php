@@ -13,6 +13,19 @@ return [
     'default' => env('LOG_CHANNEL', 'stack'),
     /*
     |--------------------------------------------------------------------------
+    | Deprecation Log Channel
+    |--------------------------------------------------------------------------
+    |
+    | PHP deprecation notices are sent to this channel. It is muted ("null")
+    | because the host's newer PHP version raises many of them from vendor code
+    | and each one would otherwise hit the db and Slack channels, and fail with
+    | "Log [deprecations] is not defined" when no channel exists. Set
+    | LOG_DEPRECATIONS_CHANNEL=single (or daily) in the env to see them again.
+    |
+    */
+    'deprecations' => env('LOG_DEPRECATIONS_CHANNEL', 'null'),
+    /*
+    |--------------------------------------------------------------------------
     | Log Channels
     |--------------------------------------------------------------------------
     |
@@ -60,6 +73,10 @@ return [
             'username' => 'Award Claim Submitted',
             'emoji' => ':trophy:',
             'level' => 'info',
+        ],
+        'null' => [
+            'driver' => 'monolog',
+            'handler' => Monolog\Handler\NullHandler::class,
         ],
         'syslog' => [
             'driver' => 'syslog',

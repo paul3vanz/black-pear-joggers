@@ -60,69 +60,102 @@ class FetchPaymentsController extends Controller
             Log::info('Payments found', [ 'total' => count($membershipPayments)]);
         }
 
-        foreach ($membershipPayments as $membershipPayment) {
-            $existingPayment = Payment::where('urn', $membershipPayment['URN'])->first();
+        $saved = 0;
+        $failed = 0;
 
-            if ($existingPayment) {
-                if ($existingPayment->paymentStatus !== $membershipPayment['PaymentStatus']) {
-                    Log::info('Payment status changed', [
+        foreach ($membershipPayments as $membershipPayment) {
+            // One bad row must never stop the rest of the feed being stored.
+            try {
+                $existingPayment = Payment::where('urn', $membershipPayment['URN'])->first();
+
+                if ($existingPayment) {
+                    if ($existingPayment->paymentStatus !== $membershipPayment['PaymentStatus']) {
+                        Log::info('Payment status changed', [
+                            'urn' => $membershipPayment['URN'],
+                            'firstName' => $membershipPayment['Firstname'],
+                            'lastName' => $membershipPayment['Lastname'],
+                            'previousPaymentStatus' => $existingPayment->paymentStatus,
+                            'newPaymentStatus' =>$membershipPayment['PaymentStatus']
+                        ]);
+                    }
+                } else {
+                    Log::info('New payment record found', [
                         'urn' => $membershipPayment['URN'],
                         'firstName' => $membershipPayment['Firstname'],
                         'lastName' => $membershipPayment['Lastname'],
-                        'previousPaymentStatus' => $existingPayment->paymentStatus,
                         'newPaymentStatus' =>$membershipPayment['PaymentStatus']
                     ]);
-                } else {
 
+                    // Eventually move event to fire here to trigger only when new payments are found to limit events
                 }
-            } else {
-                Log::info('New payment record found', [
+
+                $payment = Payment::updateOrCreate([
                     'urn' => $membershipPayment['URN'],
-                    'firstName' => $membershipPayment['Firstname'],
-                    'lastName' => $membershipPayment['Lastname'],
-                    'newPaymentStatus' =>$membershipPayment['PaymentStatus']
+                ], [
+                    'firstname' => $membershipPayment['Firstname'],
+                    'lastname' => $membershipPayment['Lastname'],
+                    'dob' => $this->convertDate($membershipPayment['DOB']),
+                    'amount' => $membershipPayment['Amount'],
+                    'paymentStatus' => $membershipPayment['PaymentStatus'],
+                    'email' => $membershipPayment['Email'],
+                    'paymentType' => 'Membership',
+                    'reference' => $membershipPayment['Reference'],
+                    'paymentMethod' => $membershipPayment['PaymentMethod'],
+                    'datePaid' => $membershipPayment['DatePaid'] ? $this->convertDate($membershipPayment['DatePaid']) : null,
+                    'membershipType' => $membershipPayment['MembershipType'],
                 ]);
 
-                // Eventually move event to fire here to trigger only when new payments are found to limit events
+                // Fire event here so we can store all currently unknown athletes in the athletes table
+                Event::dispatch(new PaymentUpdateReceived($payment));
+
+                $saved++;
+            } catch (\Throwable $e) {
+                $failed++;
+
+                // A warning per row: the error level goes to the Slack errors channel, so a
+                // whole bad feed would post hundreds of messages every run.
+                Log::warning('Failed to store payment', [
+                    'urn' => $membershipPayment['URN'] ?? null,
+                    'reference' => $membershipPayment['Reference'] ?? null,
+                    'error' => $e->getMessage(),
+                ]);
             }
+        }
 
-            $payment = Payment::updateOrCreate([
-                'urn' => $membershipPayment['URN'],
-            ], [
-                'firstname' => $membershipPayment['Firstname'],
-                'lastname' => $membershipPayment['Lastname'],
-                'dob' => $this->convertDate($membershipPayment['DOB']),
-                'amount' => $membershipPayment['Amount'],
-                'paymentStatus' => $membershipPayment['PaymentStatus'],
-                'email' => $membershipPayment['Email'],
-                'paymentType' => 'Membership',
-                'reference' => $membershipPayment['Reference'],
-                'paymentMethod' => $membershipPayment['PaymentMethod'],
-                'datePaid' => $membershipPayment['DatePaid'] ? $this->convertDate($membershipPayment['DatePaid']) : null,
-                'membershipType' => $membershipPayment['MembershipType'],
-            ]);
+        Log::info('Payments stored', ['saved' => $saved, 'failed' => $failed, 'total' => count($membershipPayments)]);
 
-            // Fire event here so we can store all currently unknown athletes in the athletes table
-            Event::dispatch(new PaymentUpdateReceived($payment));
+        if ($failed) {
+            Log::error('Some payments could not be stored', ['failed' => $failed, 'total' => count($membershipPayments)]);
         }
 
         return $membershipPayments;
     }
 
     private function parseCsv($csv) {
-        $csvRows = str_getcsv($csv, "\n");
+        // The escape argument is passed explicitly (its old default) because PHP 8.4 deprecates leaving it out.
+        $csvRows = str_getcsv($csv, "\n", '"', '\\');
 
-        $csvArray = array_map('str_getcsv', $csvRows);
+        $csvArray = array_map(fn ($row) => str_getcsv($row, ',', '"', '\\'), $csvRows);
 
-        $csvHeaders = $csvArray[0];
+        $csvHeaders = array_shift($csvArray);
 
-        array_walk($csvArray, function (&$row) use ($csvHeaders) {
-            $row = array_combine($csvHeaders, $row);
-        });
+        $payments = [];
 
-        array_shift($csvArray);
+        foreach ($csvArray as $index => $row) {
+            // Skip blank lines and any row whose columns don't line up with the header.
+            if ($row === [null] || $row === ['']) {
+                continue;
+            }
 
-        return $csvArray;
+            if (count($row) !== count($csvHeaders)) {
+                Log::warning('Skipping malformed payments CSV row', ['line' => $index + 2, 'columns' => count($row), 'expected' => count($csvHeaders)]);
+                continue;
+            }
+
+            $payments[] = array_combine($csvHeaders, $row);
+        }
+
+        return $payments;
     }
 
     private function convertDate($date) {
