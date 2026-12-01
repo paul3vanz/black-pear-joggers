@@ -10,6 +10,7 @@ routes = [
   "bpj.org.uk/app",
   "bpj.org.uk/app/*",
   "bpj.org.uk/apps/*",
+  "bpj.org.uk/badges/*",
   "bpj.org.uk/charity*",
   "bpj.org.uk/claim-award*",
   "bpj.org.uk/club-constitution*",
