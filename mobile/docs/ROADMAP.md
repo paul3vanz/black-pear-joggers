@@ -444,6 +444,20 @@ Decisions D143-D148. Contract: "Achievements, check-ins and thanks" in [api-cont
 - [ ] Historical import: past results (`performances`) to distance firsts, past leading from `session_group_leaders`, run as a
       dry-run command first; never assume the old data is complete
 
+## Tweaks (2026-12-05): member-reported fixes batch
+
+Decision D153. Contract and fixture unchanged except where noted.
+- [x] Attendee list: an attendee's pace shows only in the viewer's own unit, no bracketed original
+- [ ] Achievements: awards for setting a profile photo and for writing a bio (minimum length)
+- [ ] Non-running social events (optional coordinator, no "run" wording), separate from picking parkruns as ad-hoc groups
+- [ ] Message reactions (thumbs-up) and @ mentions (not crucial)
+- [x] Inbox: run-reminder titles show the day/date instead of stale "Today"/"Tomorrow"; members can dismiss an inbox row
+- [x] Coverage gap tolerance widened from 30 s to 45 s/mi (D153); fixture and app-only display tests recomputed
+- [ ] Route-adding restricted to committee/admin
+- [ ] Ad-hoc location: set a location directly on an event, no detour through Manage locations
+- [ ] Change a run's group/pace format after creation, with a check for existing groups
+- [ ] Coached session format: no "No groups yet"/coverage panel, no pace-groups-added prompt on "I'm coming"
+
 ## Backlog
 
 - PBs and Magic Mile results on the profile (API already has these)

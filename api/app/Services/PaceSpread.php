@@ -9,18 +9,20 @@ use App\Models\SessionGroupLeader;
 
 /**
  * The spread of paces the committee aims for on a paced run, the server twin of `buildSpreadTarget`
- * in the app (D134, which replaced D128's numbers). Both are tested against
- * tests/fixtures/spread_target_cases.json, so change the rule in both places and the fixture together.
+ * in the app (D134, gap tolerance widened to 45 s by D153, which replaced D128's numbers). Both are
+ * tested against tests/fixtures/spread_target_cases.json, so change the rule in both places and the
+ * fixture together.
  *
  * Groups with a confirmed leader count, at their real pace: a single pace is that pace and a range
  * is its two ends, with no tolerance padding. Nothing is rounded to a minute. The rule:
  *
- *  - gap: two neighbouring groups MORE than MAX_GAP_PER_MI (30 s) apart (slow edge to fast edge).
- *    A gap of up to RANGE_GAP_PER_MI (60 s) is one pace, filled FILL_MARGIN_PER_MI (15 s) inside
- *    each edge; a bigger one is a range, MAX_GAP_PER_MI inside each edge;
- *  - faster end: the fastest group starts later than TARGET_FAST + MAX_GAP (8:30); the stretch needed
+ *  - gap: two neighbouring groups MORE than MAX_GAP_PER_MI (45 s) apart (slow edge to fast edge).
+ *    A gap of up to RANGE_GAP_PER_MI (90 s, twice MAX_GAP_PER_MI so the stretch never inverts) is one
+ *    pace, filled FILL_MARGIN_PER_MI (15 s) inside each edge; a bigger one is a range, MAX_GAP_PER_MI
+ *    inside each edge;
+ *  - faster end: the fastest group starts later than TARGET_FAST + MAX_GAP (8:45); the stretch needed
  *    is faster than that group's fast edge less MAX_GAP;
- *  - slower end: the slowest group ends before TARGET_SLOW - MAX_GAP (11:30); the stretch needed is
+ *  - slower end: the slowest group ends before TARGET_SLOW - MAX_GAP (11:15); the stretch needed is
  *    slower than that group's slow edge plus MAX_GAP;
  *  - jog/walk: no led jog/walk group without a pace;
  *  - with no led paced group at all there is one gap over the whole target (empty).
@@ -32,8 +34,8 @@ class PaceSpread
 {
     const TARGET_FAST_PER_MI = 480;
     const TARGET_SLOW_PER_MI = 720;
-    const MAX_GAP_PER_MI = 30;
-    const RANGE_GAP_PER_MI = 60;
+    const MAX_GAP_PER_MI = 45;
+    const RANGE_GAP_PER_MI = self::MAX_GAP_PER_MI * 2;
     const FILL_MARGIN_PER_MI = 15;
 
     /** How far a leader's usual pace may sit outside the stretch and still fit it (s/mi). */

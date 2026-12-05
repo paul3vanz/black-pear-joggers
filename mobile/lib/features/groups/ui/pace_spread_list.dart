@@ -18,8 +18,8 @@ String aOrAn(int seconds) {
   return minutes == 8 || minutes == 11 || minutes == 18 ? 'an' : 'a';
 }
 
-/// What a gap needs, as the row title: "Need a 9:45/mi group" for a gap of 30 to
-/// 60 s/mi, "Need groups between 9:15/mi and 10:45/mi" for a wider one.
+/// What a gap needs, as the row title: "Need a 9:45/mi group" for a gap of 45 to
+/// 90 s/mi, "Need groups between 9:15/mi and 10:45/mi" for a wider one.
 String spreadGapText(SpreadGap gap, DistUnit unit) {
   final code = unit.code;
   if (gap.isSingleIn(unit)) {
@@ -34,13 +34,13 @@ String spreadGapText(SpreadGap gap, DistUnit unit) {
 String spreadGapDetail(SpreadGap gap, DistUnit unit) =>
     'Nobody between ${mmss(gap.fromIn(unit))} and ${mmss(gap.toIn(unit))}';
 
-/// "Need a 10:00/mi or faster group": 30 s/mi quicker than the fastest group.
+/// "Need a 9:45/mi or faster group": 45 s/mi quicker than the fastest group.
 String spreadFasterText(SpreadEnd end, DistUnit unit) {
   final at = end.edgeIn(unit);
   return 'Need ${aOrAn(at)} ${mmss(at)}/${unit.code} or faster group';
 }
 
-/// "Need an 11:30/mi or slower group": 30 s/mi slower than the slowest group.
+/// "Need an 11:45/mi or slower group": 45 s/mi slower than the slowest group.
 String spreadSlowerText(SpreadEnd end, DistUnit unit) {
   final at = end.edgeIn(unit);
   return 'Need ${aOrAn(at)} ${mmss(at)}/${unit.code} or slower group';
@@ -69,8 +69,8 @@ AskTarget spreadGapTarget(SpreadGap gap, DistUnit unit) {
   );
 }
 
-/// The ask for an open end: "faster than 10:00" runs from the open bound to the
-/// edge, "slower than 11:30" from the edge to the open bound.
+/// The ask for an open end: "faster than 9:45" runs from the open bound to the
+/// edge, "slower than 11:45" from the edge to the open bound.
 AskTarget spreadEndTarget(
   SpreadEnd end, {
   required bool faster,
@@ -190,9 +190,9 @@ class _Chip extends StatelessWidget {
 }
 
 /// The committee's picture of one run (D128): its groups in pace order, fastest
-/// at the top, with a red gap row wherever two led groups are more than 30 s/mi
+/// at the top, with a red gap row wherever two led groups are more than 45 s/mi
 /// apart, an amber row for an open end of the target (a faster group needed
-/// while the fastest is not within 30 s/mi of 8:00, a slower one likewise for
+/// while the fastest is not within 45 s/mi of 8:00, a slower one likewise for
 /// 12:00) and a jog/walk row last. A single pace is a dot
 /// and a range a short bar, both with the pace written out; neither is treated
 /// differently. A group with no leader shows as needing one. Each red or amber

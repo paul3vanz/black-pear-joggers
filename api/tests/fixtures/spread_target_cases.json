@@ -1,5 +1,5 @@
 {
-  "about": "The one case table for the pace spread rule (D134, which replaced D128's numbers). Read by api/tests/PaceSpreadTest.php (App\\\\Services\\\\PaceSpread) and mobile/test/spread_target_test.dart (buildSpreadTarget), so the committee's cover screen and the early nudge agree. Each case gives the viewer's unit and the groups on a run. A group has unit (mi|km), from and to in seconds per that unit (to null for a single pace, from null for a group with no pace), kind (default run) and led (default true; an unled group counts for nothing). Expected: empty (no led group with a pace), gaps as [fast, slow] whole seconds in the viewer's unit (the stretch a new group would fit: 15 s inside each edge of a gap up to a minute, 30 s inside for a bigger one), fasterEnd and slowerEnd (the pace asked for, whole seconds: the fastest group's fast edge less 30 s, or the slowest group's slow edge plus 30 s; null when the end is within 30 s of 8:00 / 12:00) and jogWalk (a led jog/walk group with no pace). Constants per mile: targets 8:00 to 12:00, a gap is more than 30 s, a range gap more than 60 s.",
+  "about": "The one case table for the pace spread rule (D134, gap tolerance widened to 45 s by D153). Read by api/tests/PaceSpreadTest.php (App\\\\Services\\\\PaceSpread) and mobile/test/spread_target_test.dart (buildSpreadTarget), so the committee's cover screen and the early nudge agree. Each case gives the viewer's unit and the groups on a run. A group has unit (mi|km), from and to in seconds per that unit (to null for a single pace, from null for a group with no pace), kind (default run) and led (default true; an unled group counts for nothing). Expected: empty (no led group with a pace), gaps as [fast, slow] whole seconds in the viewer's unit (the stretch a new group would fit: 15 s inside each edge of a gap up to a minute and a half, 45 s inside for a bigger one), fasterEnd and slowerEnd (the pace asked for, whole seconds: the fastest group's fast edge less 45 s, or the slowest group's slow edge plus 45 s; null when the end is within 45 s of 8:00 / 12:00) and jogWalk (a led jog/walk group with no pace). Constants per mile: targets 8:00 to 12:00, a gap is more than 45 s, a range gap more than 90 s.",
   "cases": [
     {
       "name": "no groups at all",
@@ -33,7 +33,7 @@
       }
     },
     {
-      "name": "9:15 and 10:30 leave a gap to fill with a 9:45 or a 10:00",
+      "name": "9:15 and 10:30 leave a gap to fill with a 9:30 or a 10:15",
       "unit": "mi",
       "groups": [
         {
@@ -51,12 +51,12 @@
         "empty": false,
         "gaps": [
           [
-            585,
-            600
+            570,
+            615
           ]
         ],
-        "fasterEnd": 525,
-        "slowerEnd": 660,
+        "fasterEnd": 510,
+        "slowerEnd": 675,
         "jogWalk": false
       }
     },
@@ -79,12 +79,12 @@
         "empty": false,
         "gaps": [
           [
-            585,
-            600
+            570,
+            615
           ]
         ],
-        "fasterEnd": 510,
-        "slowerEnd": 660,
+        "fasterEnd": 495,
+        "slowerEnd": 675,
         "jogWalk": false
       }
     },
@@ -107,12 +107,12 @@
         "empty": false,
         "gaps": [
           [
-            585,
-            600
+            570,
+            615
           ]
         ],
-        "fasterEnd": 510,
-        "slowerEnd": 660,
+        "fasterEnd": 495,
+        "slowerEnd": 675,
         "jogWalk": false
       }
     },
@@ -133,19 +133,14 @@
       ],
       "expect": {
         "empty": false,
-        "gaps": [
-          [
-            495,
-            505
-          ]
-        ],
+        "gaps": [],
         "fasterEnd": null,
-        "slowerEnd": 550,
+        "slowerEnd": 565,
         "jogWalk": false
       }
     },
     {
-      "name": "30 s apart is not a gap",
+      "name": "45 s apart is not a gap",
       "unit": "mi",
       "groups": [
         {
@@ -155,7 +150,7 @@
         },
         {
           "unit": "mi",
-          "from": 510,
+          "from": 525,
           "to": null
         }
       ],
@@ -163,12 +158,12 @@
         "empty": false,
         "gaps": [],
         "fasterEnd": null,
-        "slowerEnd": 540,
+        "slowerEnd": 570,
         "jogWalk": false
       }
     },
     {
-      "name": "31 s apart is a gap (one pace)",
+      "name": "46 s apart is a gap (one pace)",
       "unit": "mi",
       "groups": [
         {
@@ -178,7 +173,7 @@
         },
         {
           "unit": "mi",
-          "from": 511,
+          "from": 526,
           "to": null
         }
       ],
@@ -187,11 +182,11 @@
         "gaps": [
           [
             495,
-            496
+            511
           ]
         ],
         "fasterEnd": null,
-        "slowerEnd": 541,
+        "slowerEnd": 571,
         "jogWalk": false
       }
     },
@@ -219,7 +214,7 @@
         "empty": false,
         "gaps": [],
         "fasterEnd": null,
-        "slowerEnd": 630,
+        "slowerEnd": 645,
         "jogWalk": false
       }
     },
@@ -265,86 +260,61 @@
       ],
       "expect": {
         "empty": false,
+        "gaps": [],
+        "fasterEnd": null,
+        "slowerEnd": null,
+        "jogWalk": false
+      }
+    },
+    {
+      "name": "the ends are met exactly at 8:45 and 11:15",
+      "unit": "mi",
+      "groups": [
+        {
+          "unit": "mi",
+          "from": 525,
+          "to": null
+        },
+        {
+          "unit": "mi",
+          "from": 675,
+          "to": null
+        }
+      ],
+      "expect": {
+        "empty": false,
         "gaps": [
           [
-            495,
-            505
-          ],
-          [
-            535,
-            545
-          ],
+            570,
+            630
+          ]
+        ],
+        "fasterEnd": null,
+        "slowerEnd": null,
+        "jogWalk": false
+      }
+    },
+    {
+      "name": "a start a few seconds past 8:45 and an end a few before 11:15 miss the ends",
+      "unit": "mi",
+      "groups": [
+        {
+          "unit": "mi",
+          "from": 530,
+          "to": null
+        },
+        {
+          "unit": "mi",
+          "from": 670,
+          "to": null
+        }
+      ],
+      "expect": {
+        "empty": false,
+        "gaps": [
           [
             575,
-            585
-          ],
-          [
-            615,
             625
-          ],
-          [
-            655,
-            665
-          ],
-          [
-            695,
-            705
-          ]
-        ],
-        "fasterEnd": null,
-        "slowerEnd": null,
-        "jogWalk": false
-      }
-    },
-    {
-      "name": "the ends are met exactly at 8:30 and 11:30",
-      "unit": "mi",
-      "groups": [
-        {
-          "unit": "mi",
-          "from": 510,
-          "to": null
-        },
-        {
-          "unit": "mi",
-          "from": 690,
-          "to": null
-        }
-      ],
-      "expect": {
-        "empty": false,
-        "gaps": [
-          [
-            540,
-            660
-          ]
-        ],
-        "fasterEnd": null,
-        "slowerEnd": null,
-        "jogWalk": false
-      }
-    },
-    {
-      "name": "a start a few seconds past 8:30 and an end a few before 11:30 miss the ends",
-      "unit": "mi",
-      "groups": [
-        {
-          "unit": "mi",
-          "from": 515,
-          "to": null
-        },
-        {
-          "unit": "mi",
-          "from": 685,
-          "to": null
-        }
-      ],
-      "expect": {
-        "empty": false,
-        "gaps": [
-          [
-            545,
-            655
           ]
         ],
         "fasterEnd": 485,
@@ -365,8 +335,8 @@
       "expect": {
         "empty": false,
         "gaps": [],
-        "fasterEnd": 570,
-        "slowerEnd": 630,
+        "fasterEnd": 555,
+        "slowerEnd": 645,
         "jogWalk": false
       }
     },
@@ -388,8 +358,8 @@
       "expect": {
         "empty": false,
         "gaps": [],
-        "fasterEnd": 510,
-        "slowerEnd": 570,
+        "fasterEnd": 495,
+        "slowerEnd": 585,
         "jogWalk": true
       }
     },
@@ -412,8 +382,8 @@
       "expect": {
         "empty": false,
         "gaps": [],
-        "fasterEnd": 510,
-        "slowerEnd": 570,
+        "fasterEnd": 495,
+        "slowerEnd": 585,
         "jogWalk": false
       }
     },
@@ -431,7 +401,7 @@
       "expect": {
         "empty": false,
         "gaps": [],
-        "fasterEnd": 690,
+        "fasterEnd": 675,
         "slowerEnd": null,
         "jogWalk": false
       }
@@ -455,12 +425,12 @@
         "empty": false,
         "gaps": [
           [
-            359,
-            371
+            349,
+            381
           ]
         ],
-        "fasterEnd": 321,
-        "slowerEnd": 409,
+        "fasterEnd": 312,
+        "slowerEnd": 418,
         "jogWalk": false
       }
     },
@@ -483,17 +453,17 @@
         "empty": false,
         "gaps": [
           [
-            585,
-            598
+            570,
+            613
           ]
         ],
-        "fasterEnd": 525,
-        "slowerEnd": 658,
+        "fasterEnd": 510,
+        "slowerEnd": 673,
         "jogWalk": false
       }
     },
     {
-      "name": "one group 10:30-11:00 needs a 10:00 or faster and an 11:30 or slower",
+      "name": "one group 10:30-11:00 needs a 9:45 or faster and an 11:45 or slower",
       "unit": "mi",
       "groups": [
         {
@@ -505,18 +475,18 @@
       "expect": {
         "empty": false,
         "gaps": [],
-        "fasterEnd": 600,
-        "slowerEnd": 690,
+        "fasterEnd": 585,
+        "slowerEnd": 705,
         "jogWalk": false
       }
     },
     {
-      "name": "one group at 8:45 needs 8:15 or faster and 9:15 or slower",
+      "name": "one group at 9:00 needs 8:15 or faster and 9:45 or slower",
       "unit": "mi",
       "groups": [
         {
           "unit": "mi",
-          "from": 525,
+          "from": 540,
           "to": null
         }
       ],
@@ -524,12 +494,12 @@
         "empty": false,
         "gaps": [],
         "fasterEnd": 495,
-        "slowerEnd": 555,
+        "slowerEnd": 585,
         "jogWalk": false
       }
     },
     {
-      "name": "a gap over a minute is a range (9:15 and 10:45 -> 9:45 to 10:15)",
+      "name": "a gap over 90 s is a range (9:15 and 11:00 -> 10:00 to 10:15)",
       "unit": "mi",
       "groups": [
         {
@@ -539,7 +509,7 @@
         },
         {
           "unit": "mi",
-          "from": 645,
+          "from": 660,
           "to": null
         }
       ],
@@ -547,17 +517,17 @@
         "empty": false,
         "gaps": [
           [
-            585,
+            600,
             615
           ]
         ],
-        "fasterEnd": 525,
-        "slowerEnd": 675,
+        "fasterEnd": 510,
+        "slowerEnd": 705,
         "jogWalk": false
       }
     },
     {
-      "name": "a 45 s gap is one pace, the mid-point area",
+      "name": "a 60 s gap is one pace, the mid-point area",
       "unit": "mi",
       "groups": [
         {
@@ -567,7 +537,7 @@
         },
         {
           "unit": "mi",
-          "from": 585,
+          "from": 600,
           "to": null
         }
       ],
@@ -576,11 +546,11 @@
         "gaps": [
           [
             555,
-            570
+            585
           ]
         ],
-        "fasterEnd": 510,
-        "slowerEnd": 615,
+        "fasterEnd": 495,
+        "slowerEnd": 645,
         "jogWalk": false
       }
     }

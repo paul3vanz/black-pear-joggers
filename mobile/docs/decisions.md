@@ -1240,3 +1240,13 @@ opt-in so installed apps are unaffected). Naming one sends `athleteId`; the serv
 saving the leader, so nothing is left behind when the request is refused. When that person later links, `POST /link` finds the row by athlete
 and reuses it, so they are already leading. Lapsed athletes are offered too, marked "Lapsed" (2026-12-01 follow-up): `Athlete::active` only
 looks at the first payments row and a registered competitive membership, so filtering on it hid real members.
+
+**D153 — Coverage gap tolerance widened to 45 s (2026-12-05), replaces D134's numbers.** `MAX_GAP_PER_MI` (`PaceSpread` and
+`spreadMaxGapPerMi` in `buildSpreadTarget`) goes from 30 to 45: a committee member flagged genuinely well-spread runs (e.g.
+10:30/11:15/12:15-12:30/mi) as red for gaps nobody actually needed filling. `RANGE_GAP_PER_MI`/`spreadRangeGapPerMi`, the
+point above which a gap is worded as a range rather than one pace, must stay exactly twice `MAX_GAP_PER_MI` (now 90, was 60)
+or the suggested stretch for a wide gap inverts (fast end past its slow end); this was already documented in the Dart source's
+own comment and is now called out in the PHP docblock too. The faster/slower open-end thresholds move with it (8:00±45=8:45,
+12:00∓45=11:15). Both sides' shared fixture (`api/tests/fixtures/spread_target_cases.json`) was regenerated case by case, and
+the app's own hardcoded "what the screens read" tests (`spread_target_test.dart`) were recomputed by hand against the new
+constants, since they exercise a separate round-to-nearest-15-seconds display path the fixture doesn't cover.

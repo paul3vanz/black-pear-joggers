@@ -4,9 +4,9 @@ import '../../../core/units/dist_unit.dart';
 import '../data/group_dtos.dart';
 
 /// The spread of paces the committee aims for on a paced run (D128, gap rule
-/// changed in D134). Written per mile, which is how the committee thinks of
-/// them, and worked in seconds per km (paces are stored as entered and only
-/// converted for display).
+/// changed in D134, tolerance widened to 45 s in D153). Written per mile,
+/// which is how the committee thinks of them, and worked in seconds per km
+/// (paces are stored as entered and only converted for display).
 ///
 /// The API's `PaceSpread` (early nudges) is the twin; both read
 /// api/tests/fixtures/spread_target_cases.json.
@@ -15,11 +15,12 @@ const spreadTargetSlowPerMi = 720.0; // 12:00/mi
 
 /// A hole bigger than this between two edges is worth asking about, and a new
 /// group has to be at least this far from an edge to fill it.
-const spreadMaxGapPerMi = 30.0;
+const spreadMaxGapPerMi = 45.0;
 
 /// Beyond twice [spreadMaxGapPerMi] a gap is worded as a range of paces rather
-/// than one pace.
-const spreadRangeGapPerMi = 60.0;
+/// than one pace. Keep this at exactly twice [spreadMaxGapPerMi]: any less and
+/// a wide-enough gap's suggested stretch inverts (fast end past its slow end).
+const spreadRangeGapPerMi = spreadMaxGapPerMi * 2;
 
 /// A new group fitting a single-pace gap may sit this far either side of it.
 const spreadFillMarginPerMi = 15.0;
@@ -112,7 +113,7 @@ class SpreadTarget {
   /// Red: too far between two led groups, fastest first.
   final List<SpreadGap> gaps;
 
-  /// Amber: nothing led within 30 s/mi of 8:00, or of 12:00. Null when met.
+  /// Amber: nothing led within 45 s/mi of 8:00, or of 12:00. Null when met.
   final SpreadEnd? fasterEnd;
   final SpreadEnd? slowerEnd;
 

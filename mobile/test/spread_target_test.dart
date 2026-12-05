@@ -77,22 +77,22 @@ void main() {
         );
 
     test('a gap names its neighbours and the paces needed', () {
-      // 9:15 and 10:30: 75 s apart, so a range of the span really uncovered.
+      // 9:15 and 10:30: 75 s apart, within the 90 s window so named as one pace.
       final s = buildSpreadTarget([led(555), led(630)]);
       final gap = s.gaps.single;
 
       expect([gap.fromIn(DistUnit.mi), gap.toIn(DistUnit.mi)], [555, 630]);
-      expect(gap.isSingleIn(DistUnit.mi), isFalse);
-      expect([gap.fastIn(DistUnit.mi), gap.slowIn(DistUnit.mi)], [585, 600]);
+      expect(gap.isSingleIn(DistUnit.mi), isTrue);
+      expect([gap.fastIn(DistUnit.mi), gap.slowIn(DistUnit.mi)], [600, 600]);
       expect(s.fasterEnd!.nearestIn(DistUnit.mi), 555);
-      expect(s.fasterEnd!.edgeIn(DistUnit.mi), 525); // 8:45
+      expect(s.fasterEnd!.edgeIn(DistUnit.mi), 510); // 8:30
       expect(s.slowerEnd!.nearestIn(DistUnit.mi), 630);
-      expect(s.slowerEnd!.edgeIn(DistUnit.mi), 660); // 11:00
+      expect(s.slowerEnd!.edgeIn(DistUnit.mi), 675); // 11:15
     });
 
-    test('more than 30 s is a gap, 30 s or less is not', () {
-      expect(buildSpreadTarget([led(480), led(510)]).gaps, isEmpty);
-      expect(buildSpreadTarget([led(480), led(511)]).gaps, hasLength(1));
+    test('more than 45 s is a gap, 45 s or less is not', () {
+      expect(buildSpreadTarget([led(480), led(525)]).gaps, isEmpty);
+      expect(buildSpreadTarget([led(480), led(526)]).gaps, hasLength(1));
       // Measured slow edge to fast edge: a range covering it hides nothing.
       expect(
         buildSpreadTarget([led(480, to: 600), led(540), led(620)]).gaps,
@@ -100,7 +100,7 @@ void main() {
       );
     });
 
-    test('30-60 s is one pace (the middle), over 60 s a range', () {
+    test('45-90 s is one pace (the middle), over 90 s a range', () {
       final one = buildSpreadTarget([led(555), led(615)]).gaps.single;
       expect(one.single, isTrue);
       expect([one.fastIn(DistUnit.mi), one.slowIn(DistUnit.mi)], [585, 585]);
@@ -109,35 +109,35 @@ void main() {
       expect(range.single, isFalse);
       expect(
         [range.fastIn(DistUnit.mi), range.slowIn(DistUnit.mi)],
-        [555, 645],
+        [570, 630],
       );
     });
 
     test('open ends are measured from the edge of the nearest group', () {
-      // 10:30-11:00: need 10:00 or faster, 11:30 or slower.
+      // 10:30-11:00: need 9:45 or faster, 11:45 or slower.
       final a = buildSpreadTarget([led(630, to: 660)]);
-      expect(a.fasterEnd!.edgeIn(DistUnit.mi), 600);
-      expect(a.slowerEnd!.edgeIn(DistUnit.mi), 690);
+      expect(a.fasterEnd!.edgeIn(DistUnit.mi), 585);
+      expect(a.slowerEnd!.edgeIn(DistUnit.mi), 705);
       expect(a.fasterEnd!.nearestIn(DistUnit.mi), 630);
       expect(a.slowerEnd!.nearestIn(DistUnit.mi), 660);
 
-      // A single 8:45: 8:15 or faster, 9:15 or slower.
-      final b = buildSpreadTarget([led(525)]);
+      // A single 9:00: 8:15 or faster, 9:45 or slower.
+      final b = buildSpreadTarget([led(540)]);
       expect(b.fasterEnd!.edgeIn(DistUnit.mi), 495);
-      expect(b.slowerEnd!.edgeIn(DistUnit.mi), 555);
+      expect(b.slowerEnd!.edgeIn(DistUnit.mi), 585);
     });
 
-    test('an end within 30 s of 8:00 or 12:00 is met', () {
-      expect(buildSpreadTarget([led(510)]).fasterEnd, isNull);
-      expect(buildSpreadTarget([led(511)]).fasterEnd, isNotNull);
-      expect(buildSpreadTarget([led(690)]).slowerEnd, isNull);
-      expect(buildSpreadTarget([led(689)]).slowerEnd, isNotNull);
+    test('an end within 45 s of 8:00 or 12:00 is met', () {
+      expect(buildSpreadTarget([led(525)]).fasterEnd, isNull);
+      expect(buildSpreadTarget([led(526)]).fasterEnd, isNotNull);
+      expect(buildSpreadTarget([led(675)]).slowerEnd, isNull);
+      expect(buildSpreadTarget([led(674)]).slowerEnd, isNotNull);
     });
 
     test('the same rule in km, converted only for display', () {
-      // 6:30/km is 10:27/mi; 30 s/mi is about 19 s/km, shown to whole 15 s.
+      // 6:30/km is 10:27/mi; 45 s/mi is about 28 s/km, shown to whole 15 s.
       final s = buildSpreadTarget([led(630, to: 660)]);
-      expect(s.fasterEnd!.edgeIn(DistUnit.km), 375); // 6:15/km
+      expect(s.fasterEnd!.edgeIn(DistUnit.km), 360); // 6:00/km
       expect(s.slowerEnd!.edgeIn(DistUnit.km), 435); // 7:15/km
     });
 
