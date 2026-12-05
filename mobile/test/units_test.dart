@@ -186,6 +186,32 @@ void main() {
       );
     });
 
+    test('displayConverted never shows the original in brackets', () {
+      expect(const NoPace().displayConverted(DistUnit.mi), '');
+      expect(
+        const SinglePace(Pace(540, DistUnit.mi)).displayConverted(DistUnit.km),
+        '5:36/km',
+      );
+      expect(
+        const SinglePace(Pace(570, DistUnit.mi)).displayConverted(DistUnit.mi),
+        '9:30/mi',
+      );
+      expect(
+        PaceRange(
+          const Pace(540, DistUnit.mi),
+          const Pace(570, DistUnit.mi),
+        ).displayConverted(DistUnit.km),
+        '5:36-5:54/km',
+      );
+      expect(
+        PaceRange(
+          const Pace(540, DistUnit.mi),
+          const Pace(570, DistUnit.mi),
+        ).displayConverted(DistUnit.mi),
+        '9:00-9:30/mi',
+      );
+    });
+
     test('fastest, slowest, isNone', () {
       expect(const NoPace().isNone, isTrue);
       expect(const NoPace().fastest, isNull);

@@ -89,7 +89,9 @@ class AttendeeList extends StatelessWidget {
                     child: Text('maybe', style: theme.textTheme.labelMedium),
                   ),
                 Text(
-                  a.pace.isNone ? 'no pace set' : paceText(a.pace, units),
+                  a.pace.isNone
+                      ? 'no pace set'
+                      : attendeePaceText(a.pace, units),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

@@ -67,6 +67,12 @@ String leadersText(List<GroupLeader> leaders) => [
 /// a km viewer and `9:00/mi` for a mile viewer. Empty with no pace.
 String paceText(PaceSpec pace, UnitPrefs units) => pace.display(units.paceUnit);
 
+/// An attendee's own pace, always converted to the viewer's unit with no
+/// original in brackets — unlike a group's pace, nobody but the viewer reads
+/// this, so the bracketed original is just noise.
+String attendeePaceText(PaceSpec pace, UnitPrefs units) =>
+    pace.displayConverted(units.paceUnit);
+
 /// The distance in the viewer's distance unit, e.g. `4.8 km (3 mi)`. Null with
 /// no distance.
 String? distanceText(Distance? distance, UnitPrefs units) =>

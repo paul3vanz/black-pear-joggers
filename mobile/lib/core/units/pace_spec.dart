@@ -44,6 +44,11 @@ sealed class PaceSpec {
   /// viewer's: `5:36/km (9:30/mi)` with the original in brackets.
   String display(DistUnit viewerUnit);
 
+  /// Like [display], but always converted to [viewerUnit] with no original in
+  /// brackets. For a personal pace (an attendee's own), where the original
+  /// unit isn't meaningful to anyone but them.
+  String displayConverted(DistUnit viewerUnit);
+
   /// The matching band in seconds per km: a range is exact, a single pace is
   /// widened by [tolerance]. Null for no pace.
   ({double fast, double slow})? band({
@@ -83,6 +88,9 @@ class NoPace extends PaceSpec {
   String display(DistUnit viewerUnit) => '';
 
   @override
+  String displayConverted(DistUnit viewerUnit) => '';
+
+  @override
   ({double fast, double slow})? band({double tolerance = 15}) => null;
 
   @override
@@ -114,6 +122,10 @@ class SinglePace extends PaceSpec {
     final converted = pace.convertTo(viewerUnit);
     return '${converted.formatWithUnit()} (${pace.formatWithUnit()})';
   }
+
+  @override
+  String displayConverted(DistUnit viewerUnit) =>
+      pace.convertTo(viewerUnit).formatWithUnit();
 
   @override
   ({double fast, double slow})? band({double tolerance = 15}) {
@@ -157,6 +169,14 @@ class PaceRange extends PaceSpec {
     final f = fast.convertTo(viewerUnit);
     final s = slow.convertTo(viewerUnit);
     return '${f.format()}-${s.format()}/${viewerUnit.code} (${_own()})';
+  }
+
+  @override
+  String displayConverted(DistUnit viewerUnit) {
+    if (viewerUnit == unit) return _own();
+    final f = fast.convertTo(viewerUnit);
+    final s = slow.convertTo(viewerUnit);
+    return '${f.format()}-${s.format()}/${viewerUnit.code}';
   }
 
   @override
