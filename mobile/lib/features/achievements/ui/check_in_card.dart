@@ -142,8 +142,10 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
         key: const ValueKey('checkInQuestion'),
         title: 'Did you make it?',
         subtitle: row == null
-            ? 'Let us know if you came along. It counts towards your club '
-                  'run badges.'
+            ? (session.countsForAchievements
+                  ? 'Let us know if you came along. It counts towards your '
+                        'club run badges.'
+                  : 'Let us know if you came along.')
             : 'Change your answer.',
         busy: _busy,
         onYes: () => unawaited(_answer(true)),

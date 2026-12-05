@@ -28,6 +28,7 @@ class AppSeriesController extends Controller
         'cmsSlug' => 'cms_slug',
         'imageUrl' => 'image_url',
         'usesRoutes' => 'uses_routes',
+        'countsForAchievements' => 'counts_for_achievements',
     ];
 
     private function rules(bool $creating): array
@@ -49,6 +50,7 @@ class AppSeriesController extends Controller
             'cmsSlug' => 'nullable|string|max:100',
             'imageUrl' => ['nullable', 'string', 'max:500', 'regex:/^https?:\/\//'],
             'usesRoutes' => 'sometimes|boolean',
+            'countsForAchievements' => 'sometimes|boolean',
         ];
     }
 
@@ -148,6 +150,7 @@ class AppSeriesController extends Controller
      *       @OA\Property(property="groupMode", type="string", enum={"paced","single","open","routes","events","everyone"}, description="race and social are ad-hoc only, rejected here"),
      *       @OA\Property(property="cmsSlug", type="string", nullable=true),
      *       @OA\Property(property="imageUrl", type="string", nullable=true, maxLength=500, description="http(s) URL of the picture shown above each run, null clears it"),
+     *       @OA\Property(property="countsForAchievements", type="boolean", default=true, description="Off for things listed as runs that are not a club event, e.g. parkrun tourism (D160): a check-in still records, but earns no badge"),
      *     )
      *   ),
      *   @OA\Response(response=201, description="The series (200 when the id was already used)"),

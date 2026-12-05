@@ -24,6 +24,7 @@ Session session({
   localEndTime: '20:30',
   groupMode: 'paced',
   usesRoutes: true,
+  countsForAchievements: true,
   status: status,
   isDetached: original != null,
   originalJson: original == null ? null : jsonEncode(original),

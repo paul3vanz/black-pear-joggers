@@ -633,7 +633,12 @@ class AppEventGroupsTest extends AppGroupsBase
         return collect($plan['groups'])->firstWhere('groupId', $group->id);
     }
 
-    public function testMembersOfAnEventSeeTheNamesInThatEventOnly()
+    /**
+     * D161: event-group names are no longer restricted to members of that same
+     * event (or committee/admin/coordinator) — every member sees who is going
+     * to any event on the run, same as a pace group: short name and pace.
+     */
+    public function testEveryoneSeesEventNamesNotJustTheirOwnEvent()
     {
         [$s, $a, $b] = $this->planFixture();
 
@@ -641,43 +646,35 @@ class AppEventGroupsTest extends AppGroupsBase
 
         $this->assertSame(200, $status);
         $mine = $this->entry($plan, $a);
-        // Short names, sorted by name, and nothing about pace.
+        // Short names, sorted by name, with (empty) pace fields like a pace group.
         $this->assertSame([
-            ['memberId' => $this->leaderA->id, 'displayName' => 'Lee L.', 'status' => 'maybe'],
-            ['memberId' => $this->plain->id, 'displayName' => 'Pat L.', 'status' => 'going'],
+            ['memberId' => $this->leaderA->id, 'displayName' => 'Lee L.', 'status' => 'maybe', 'paceUnit' => null, 'paceFromS' => null, 'paceToS' => null],
+            ['memberId' => $this->plain->id, 'displayName' => 'Pat L.', 'status' => 'going', 'paceUnit' => null, 'paceFromS' => null, 'paceToS' => null],
         ], $mine['attendees']);
-        $this->assertArrayNotHasKey('attendees', $this->entry($plan, $b));
-        $this->assertArrayNotHasKey('members', $plan['unassigned']);
+        // Bushy parkrun's name too, even though plain picked Worcester.
+        $this->assertCount(1, $this->entry($plan, $b)['attendees']);
+        $this->assertSame('Lou L.', $this->entry($plan, $b)['attendees'][0]['displayName']);
+        $this->assertCount(1, $plan['unassigned']['members']);
+        $this->assertSame('Lin L.', $plan['unassigned']['members'][0]['displayName']);
         $this->assertSame(1, $plan['unassigned']['goingCount']);
 
-        // A maybe member sees their own event too.
-        [, $plan] = $this->api('GET', "/sessions/{$s->id}/plan", 'leaderA');
-        $this->assertCount(2, $this->entry($plan, $a)['attendees']);
-        $this->assertArrayNotHasKey('attendees', $this->entry($plan, $b));
-
-        // And Lou only their own.
-        [, $plan] = $this->api('GET', "/sessions/{$s->id}/plan", 'leaderB');
-        $this->assertCount(1, $this->entry($plan, $b)['attendees']);
-        $this->assertArrayNotHasKey('attendees', $this->entry($plan, $a));
+        // Someone going to neither event, or not going to the run at all, sees
+        // the same names: this is no longer gated by membership.
+        foreach (['loose', 'outsider'] as $sub) {
+            [, $plan] = $this->api('GET', "/sessions/{$s->id}/plan", $sub);
+            $this->assertCount(2, $this->entry($plan, $a)['attendees'], $sub);
+            $this->assertCount(1, $this->entry($plan, $b)['attendees'], $sub);
+        }
     }
 
-    public function testEveryoneElseGetsCountsOnly()
+    public function testCoordinatorLeaderAndCommitteeSeeFullNamesOnEveryEvent()
     {
         [$s, $a, $b] = $this->planFixture();
 
-        foreach (['loose', 'outsider'] as $sub) {
-            [, $plan] = $this->api('GET', "/sessions/{$s->id}/plan", $sub);
-
-            foreach ([$a, $b] as $group) {
-                $this->assertArrayNotHasKey('attendees', $this->entry($plan, $group), $sub);
-            }
-            $this->assertSame([], $this->entry($plan, $a)['paces']);
-        }
-
-        // A member who said not going sees no names, even though a stale row names the group.
+        // Full names (not short) for seeAll callers, and not_going rows excluded.
         [, $plan] = $this->api('GET', "/sessions/{$s->id}/plan", 'coord');
-        $this->assertArrayHasKey('attendees', $this->entry($plan, $a)); // the coordinator sees all, not_going rows excluded
         $this->assertCount(2, $this->entry($plan, $a)['attendees']);
+        $this->assertSame('Pat Last201', $this->entry($plan, $a)['attendees'][1]['displayName']);
     }
 
     public function testCoordinatorAndCommitteeStillSeeEveryName()

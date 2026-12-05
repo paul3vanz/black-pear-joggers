@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../groups/data/plan_dtos.dart';
+import '../../groups/ui/attendee_list.dart';
 import '../../groups/ui/group_format.dart';
-import '../../members/ui/member_avatar.dart';
+import '../../groups/ui/groups_providers.dart' show UnitPrefs;
 import '../logic/event_place.dart';
 import 'uk_dot_map.dart';
 
@@ -22,6 +23,7 @@ class EventCard extends StatelessWidget {
     this.maybe = 0,
     this.isMine = false,
     this.fellowAttendees = const [],
+    required this.units,
     this.statusNote,
     this.joinLabel = "I'm going",
     this.onJoin,
@@ -49,9 +51,13 @@ class EventCard extends StatelessWidget {
   /// The caller is in this event.
   final bool isMine;
 
-  /// Others going to this event, from the plan. Only given when the caller may
-  /// see names (they are in it); empty hides the row.
+  /// Others going to this event, from the plan (first name and last initial,
+  /// D161); empty hides the row. The caller's own entry is left out by the
+  /// caller, not here.
   final List<PlanAttendee> fellowAttendees;
+
+  /// The viewer's pace/distance units, for each attendee's pace.
+  final UnitPrefs units;
 
   /// A muted line for the caller's own state, e.g. "You can't make it."
   final String? statusNote;
@@ -148,20 +154,11 @@ class EventCard extends StatelessWidget {
               _PlaceDetails(place: place!, onOpenLink: onOpenLink),
             if (fellowAttendees.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('Also going', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 2),
-              Wrap(
-                spacing: 12,
-                runSpacing: 2,
-                children: [
-                  for (final a in fellowAttendees)
-                    MemberLink(
-                      memberId: a.memberId.isEmpty ? null : a.memberId,
-                      name: a.displayName,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                ],
+              Text(
+                'Also going (${fellowAttendees.length})',
+                style: theme.textTheme.labelLarge,
               ),
+              AttendeeList(attendees: fellowAttendees, units: units),
             ],
             if (isMine)
               Padding(

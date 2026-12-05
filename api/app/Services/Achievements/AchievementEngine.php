@@ -187,12 +187,17 @@ class AchievementEngine
         return null;
     }
 
-    /** The member's "yes, I made it" answers for runs that still exist. */
+    /**
+     * The member's "yes, I made it" answers for runs that still exist and still
+     * count towards achievements (D160): a run opted out (e.g. parkrun tourism,
+     * not really a club event) still records the check-in, just earns nothing.
+     */
     private function attended(Club $club, ClubMember $member)
     {
         return DB::table('session_check_ins')
             ->join('sessions', 'sessions.id', '=', 'session_check_ins.session_id')
             ->whereNull('sessions.deleted_at')
+            ->where('sessions.counts_for_achievements', true)
             ->where('session_check_ins.club_id', $club->id)
             ->where('session_check_ins.member_id', $member->id)
             ->where('session_check_ins.attended', true);

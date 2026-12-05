@@ -126,6 +126,26 @@ class AppAchievementsTest extends AppGroupsBase
         $this->assertEqualsCanonicalizing(['first_session', 'first_lead'], array_column($leader['awarded'], 'code'));
     }
 
+    public function testCheckInOnARunThatDoesNotCountForAchievementsRecordsButEarnsNothing(): void
+    {
+        // Parkrun tourism, say: listed as a run but not a club event (D160).
+        $s = $this->pastSession();
+        $s->update(['counts_for_achievements' => false]);
+
+        [, $body] = $this->checkIn($s, 'plain');
+
+        $this->assertTrue($body['checkIn']['attended']);
+        $this->assertSame([], $body['awarded']);
+
+        [, $mine] = $this->api('GET', '/achievements/mine', 'plain');
+        $this->assertSame([], $mine['items']);
+        $this->assertSame(0, $mine['stats']['sessionsAttended']);
+
+        // A later, ordinary run still earns the badge the excluded one didn't.
+        [, $second] = $this->checkIn($this->pastSession(), 'plain');
+        $this->assertSame(['first_session'], array_column($second['awarded'], 'code'));
+    }
+
     public function testTenRunsMilestoneAndYearMilestone()
     {
         $runs = $this->pastRuns(10);

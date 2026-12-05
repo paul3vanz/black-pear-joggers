@@ -196,31 +196,11 @@ class AppAttendanceController extends Controller
         return $names;
     }
 
-    /** Short names ("Sam B.") and status of the members of an event group: no paces. */
-    private function eventNames($rows): array
-    {
-        $athletes = DB::table('club_members')
-            ->leftJoin('athletes', 'athletes.id', '=', 'club_members.athlete_id')
-            ->whereIn('club_members.id', $rows->pluck('member_id')->all())
-            ->get(['club_members.id', 'athletes.first_name', 'athletes.last_name'])
-            ->keyBy('id');
-
-        return $rows->map(function ($row) use ($athletes) {
-            $athlete = $athletes->get($row->member_id);
-
-            return [
-                'memberId' => $row->member_id,
-                'displayName' => ThreadAccess::shortName($athlete ? $athlete->first_name : null, $athlete ? $athlete->last_name : null),
-                'status' => $row->status,
-            ];
-        })->sortBy('displayName')->values()->all();
-    }
-
     /**
      * @OA\Get(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/sessions/{sessionId}/plan",
-     *   summary="Who is coming and at what pace. Names only for the groups the caller leads, and for everyone to committee/admin/coordinator. For an event group (kind event) the names of its going/maybe members are also given to members of that same group (member id, short name, status).",
+     *   summary="Who is coming and at what pace. Full names for the groups the caller leads and, for every group, to committee/admin/coordinator. Everyone else sees first name and last initial with pace, the same for an event group (which parkrun, D161) as a pace group.",
      *   security={{"bearerAuth":{}}},
      *   @OA\Response(response=200, description="The plan"),
      *   @OA\Response(response=404, description="No such session"),
@@ -257,14 +237,11 @@ class AppAttendanceController extends Controller
 
             if ($seeAll || $group->leaders->contains('member_id', $member->id)) {
                 $entry['attendees'] = $this->names($inGroup, $prefs);
-            } elseif ($group->kind === 'event') {
-                if ($inGroup->contains('member_id', $member->id)) {
-                    // Members of the same event see each other, for car sharing (D77). Nobody else does.
-                    $entry['attendees'] = $this->eventNames($inGroup);
-                }
             } else {
                 // Every member sees who is coming and at what pace, as first name and
-                // last initial, to encourage others to join.
+                // last initial, to encourage others to join — event groups (e.g. which
+                // parkrun) included (D161): car-sharing works better seen by everyone,
+                // not just members who already picked the same one.
                 $entry['attendees'] = $this->names($inGroup, $prefs, true);
             }
 
@@ -281,10 +258,7 @@ class AppAttendanceController extends Controller
             'paces' => $this->paces($loose, $prefs),
         ];
 
-        // Event runs keep who is going to themselves (D77); everywhere else members see short names.
-        if ($seeAll || !$session->isEventMode()) {
-            $unassigned['members'] = $this->names($loose, $prefs, !$seeAll);
-        }
+        $unassigned['members'] = $this->names($loose, $prefs, !$seeAll);
 
         return response()->json(['sessionId' => $session->id, 'groups' => $groups, 'unassigned' => $unassigned]);
     }

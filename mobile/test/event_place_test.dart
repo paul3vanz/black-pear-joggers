@@ -1,5 +1,6 @@
 import 'package:bpj/features/events/logic/event_place.dart';
 import 'package:bpj/features/events/ui/event_card.dart';
+import 'package:bpj/features/groups/ui/groups_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -61,6 +62,7 @@ void main() {
           body: EventCard(
             title: 'Worcester parkrun',
             going: 1,
+            units: const UnitPrefs(),
             place: const EventPlace(
               kind: 'parkrun',
               slug: 'worcester',

@@ -180,6 +180,7 @@ class SessionGenerator
             'venue_id' => $series->venue_id,
             'group_mode' => $series->group_mode,
             'uses_routes' => (bool) $series->uses_routes,
+            'counts_for_achievements' => (bool) $series->counts_for_achievements,
         ] + self::times($date, $series->startHm(), $series->duration_min === null ? null : (int) $series->duration_min, $tz);
     }
 

@@ -287,13 +287,11 @@ void main() {
       });
     });
 
-    group('fellow attendees', () {
-      testWidgets('shown with names (not mine) when I am in the event', (
-        tester,
-      ) async {
+    group('fellow attendees (D161: no longer same-event only)', () {
+      testWidgets('shown with names, own entry excluded', (tester) async {
         await pump(tester, myStatus: 'going', myGroupId: 'g1');
         expect(
-          within('Worcester parkrun', find.text('Also going')),
+          within('Worcester parkrun', find.text('Also going (2)')),
           findsOneWidget,
         );
         expect(find.text('Sam B.'), findsOneWidget);
@@ -302,17 +300,19 @@ void main() {
         await unmount(tester);
       });
 
-      testWidgets('not shown for an event I am not in', (tester) async {
-        // The cached plan still has Worcester's names, but I am in Bromsgrove.
+      testWidgets('shown for an event I have not joined', (tester) async {
+        // The cached plan has Worcester's names; I am in Bromsgrove, not it.
         await pump(tester, myStatus: 'going', myGroupId: 'g2');
-        expect(find.text('Sam B.'), findsNothing);
-        expect(find.text('Also going'), findsNothing);
+        expect(find.text('Sam B.'), findsOneWidget);
+        expect(find.text('Jo L.'), findsOneWidget);
         await unmount(tester);
       });
 
-      testWidgets('not shown when I am not going to anything', (tester) async {
+      testWidgets('shown even when I am not going to anything', (
+        tester,
+      ) async {
         await pump(tester);
-        expect(find.text('Sam B.'), findsNothing);
+        expect(find.text('Sam B.'), findsOneWidget);
         await unmount(tester);
       });
 
@@ -330,12 +330,12 @@ void main() {
           },
         );
         expect(find.text('Worcester parkrun'), findsOneWidget);
-        expect(find.text('Also going'), findsNothing);
+        expect(find.text('Also going (2)'), findsNothing);
         expect(tester.takeException(), isNull);
         await unmount(tester);
       });
 
-      testWidgets('committee see names without being in the event', (
+      testWidgets('committee see names too, same as everyone', (
         tester,
       ) async {
         await pump(tester, roles: const ['committee']);
@@ -875,7 +875,9 @@ void main() {
       expect(find.byType(RespondCard), findsNothing);
       expect(find.text('Set pace for this run'), findsNothing);
       expect(find.text('Chat'), findsNothing);
-      expect(find.text('Sam B.'), findsNothing);
+      // Not going myself, but names are no longer restricted to the group
+      // the caller has joined (D161).
+      expect(find.text('Sam B.'), findsOneWidget);
       await unmount(tester);
     });
 
@@ -910,7 +912,7 @@ void main() {
       await pumpRace(tester, myStatus: 'going', myGroupId: 'r1', unread: 3);
       expect(find.text("You're going"), findsOneWidget);
       expect(find.text("I'm going"), findsNothing);
-      expect(find.text('Also going'), findsOneWidget);
+      expect(find.text('Also going (1)'), findsOneWidget);
       expect(find.text('Sam B.'), findsOneWidget);
       expect(find.text('Me M.'), findsNothing);
       expect(find.text('Chat'), findsOneWidget);

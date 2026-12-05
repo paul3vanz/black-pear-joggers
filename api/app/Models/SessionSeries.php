@@ -24,6 +24,7 @@ final class SessionSeries extends Model
     protected $attributes = [
         'interval_weeks' => 1,
         'uses_routes' => true,
+        'counts_for_achievements' => true,
     ];
 
     protected $fillable = [
@@ -42,6 +43,7 @@ final class SessionSeries extends Model
         'cms_slug',
         'image_url',
         'uses_routes',
+        'counts_for_achievements',
     ];
 
     protected $casts = [
@@ -49,6 +51,7 @@ final class SessionSeries extends Model
         'duration_min' => 'integer',
         'interval_weeks' => 'integer',
         'uses_routes' => 'boolean',
+        'counts_for_achievements' => 'boolean',
     ];
 
     /** start_time as HH:MM (the column is a TIME, read back as HH:MM:SS). */

@@ -362,6 +362,7 @@ void main() {
       localEndTime: '20:30',
       groupMode: 'paced',
       usesRoutes: true,
+      countsForAchievements: true,
       status: status,
       seriesId: null,
       occurrenceDate: null,

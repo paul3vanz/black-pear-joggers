@@ -38,6 +38,7 @@ class AppSessionController extends Controller
             // Where to read about / enter the race (any run, shown as a button for races). http(s) only, opened in the browser.
             'websiteUrl' => ['nullable', 'string', 'max:500', 'url', 'regex:/^https?:\/\//i'],
             'usesRoutes' => 'sometimes|boolean',
+            'countsForAchievements' => 'sometimes|boolean',
         ];
     }
 
@@ -216,6 +217,7 @@ class AppSessionController extends Controller
      *       @OA\Property(property="coordinatorMemberId", type="string", format="uuid", nullable=true),
      *       @OA\Property(property="imageUrl", type="string", nullable=true, description="http(s) banner for this run; overrides the series image (ad-hoc runs have no series). On PATCH, null clears it."),
      *       @OA\Property(property="websiteUrl", type="string", nullable=true, description="http(s) race website / entry link (shown for races). On PATCH, null clears it."),
+     *       @OA\Property(property="countsForAchievements", type="boolean", default=true, description="Off for things listed as runs that are not a club event, e.g. parkrun tourism (D160): a check-in still records, but earns no badge"),
      *     )
      *   ),
      *   @OA\Response(response=201, description="The session (200 when the id was already used)"),
@@ -262,6 +264,8 @@ class AppSessionController extends Controller
             'website_url' => $this->cleanUrl($request->input('websiteUrl')),
             'group_mode' => $request->input('groupMode'),
             'uses_routes' => $request->has('usesRoutes') ? (bool) $request->input('usesRoutes') : true,
+            'counts_for_achievements' => $request->has('countsForAchievements')
+                ? (bool) $request->input('countsForAchievements') : true,
             'coordinator_member_id' => $request->input('coordinatorMemberId'),
         ] + SessionGenerator::times(
             $request->input('localDate'),
@@ -296,7 +300,7 @@ class AppSessionController extends Controller
      * @OA\Patch(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/sessions/{id}",
-     *   summary="Edit one run (committee/admin). Changing title, time, duration, venue or groupMode of a series occurrence detaches it from the series. durationMin null clears the end time; leaving it out keeps it. groupMode (D158) can change freely among paced/single/open/routes (single rejects a 2nd group); changing to/from events or everyone needs no existing groups first; race is permanent.",
+     *   summary="Edit one run (committee/admin). Changing title, time, duration, venue, groupMode or countsForAchievements of a series occurrence detaches it from the series. durationMin null clears the end time; leaving it out keeps it. groupMode (D158) can change freely among paced/single/open/routes (single rejects a 2nd group); changing to/from events or everyone needs no existing groups first; race is permanent.",
      *   security={{"bearerAuth":{}}},
      *   @OA\Parameter(name="clubId", in="path", required=true, @OA\Schema(type="integer")),
      *   @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
@@ -341,14 +345,16 @@ class AppSessionController extends Controller
             return $this->invalid('groupMode', $error);
         }
 
-        $before = [$session->title, $session->venue_id, $session->local_start_time, $this->durationOf($session), $session->group_mode];
+        $before = [$session->title, $session->venue_id, $session->local_start_time, $this->durationOf($session), $session->group_mode, $session->counts_for_achievements];
         $movedFrom = ['starts_at' => $session->starts_at->copy(), 'venue_id' => $session->venue_id];
 
-        foreach (['title' => 'title', 'venueId' => 'venue_id', 'notes' => 'notes', 'coordinatorMemberId' => 'coordinator_member_id', 'imageUrl' => 'image_url', 'websiteUrl' => 'website_url', 'usesRoutes' => 'uses_routes', 'groupMode' => 'group_mode'] as $key => $column) {
+        $boolFields = ['usesRoutes', 'countsForAchievements'];
+
+        foreach (['title' => 'title', 'venueId' => 'venue_id', 'notes' => 'notes', 'coordinatorMemberId' => 'coordinator_member_id', 'imageUrl' => 'image_url', 'websiteUrl' => 'website_url', 'usesRoutes' => 'uses_routes', 'groupMode' => 'group_mode', 'countsForAchievements' => 'counts_for_achievements'] as $key => $column) {
             if ($request->has($key)) {
                 $session->{$column} = in_array($key, ['imageUrl', 'websiteUrl'], true)
                     ? $this->cleanUrl($request->input($key))
-                    : ($key === 'usesRoutes' ? (bool) $request->input($key) : $request->input($key));
+                    : (in_array($key, $boolFields, true) ? (bool) $request->input($key) : $request->input($key));
             }
         }
 
@@ -362,7 +368,7 @@ class AppSessionController extends Controller
             $club->timezone ?: 'Europe/London'
         ));
 
-        $after = [$session->title, $session->venue_id, $session->local_start_time, $this->durationOf($session), $session->group_mode];
+        $after = [$session->title, $session->venue_id, $session->local_start_time, $this->durationOf($session), $session->group_mode, $session->counts_for_achievements];
 
         // Notes and coordinator are never overwritten by the generator, so only a
         // change to something the series controls needs to detach the row.

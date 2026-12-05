@@ -45,9 +45,13 @@ const _fixtures = <String, int>{
   'v12.sqlite': 12,
   'v14.sqlite': 14,
   'v15.sqlite': 15,
+  // TODO(D160): v16.sqlite is still missing (needs generating from a worktree
+  // of the v16 commit with a Dart toolchain, which wasn't available when the
+  // counts_for_achievements column was added), so the v16->v17 path itself is
+  // currently unverified even though _currentVersion already reflects v17.
 };
 
-const _currentVersion = 16;
+const _currentVersion = 17;
 
 /// Which tables each old schema had, so the test can check row counts survive.
 const _clubId = 1;

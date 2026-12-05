@@ -340,6 +340,33 @@ class UsesRoutesSwitch extends StatelessWidget {
   );
 }
 
+/// "This run counts towards club-run achievements" switch (D160). Off for
+/// things listed as runs that aren't really a club event, e.g. parkrun
+/// tourism: a check-in still records, but earns no badge.
+class CountsForAchievementsSwitch extends StatelessWidget {
+  const CountsForAchievementsSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    key: const ValueKey('counts-for-achievements'),
+    contentPadding: EdgeInsets.zero,
+    title: const Text('Counts towards achievements'),
+    subtitle: const Text(
+      'Turn off for things listed as runs that are not really a club event, '
+      'e.g. parkrun tourism. Check-ins still record, just earn no badge.',
+    ),
+    value: value,
+    onChanged: onChanged,
+  );
+}
+
 /// Optional duration in minutes (the server accepts 15-600). An empty field means
 /// "no end time" (D47): the run shows only its start time. The clear button makes
 /// that explicit.

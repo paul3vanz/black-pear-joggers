@@ -51,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
     : super(driftDatabase(name: databaseNameFor(sub)));
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   /// Diagnostics hook (D100): told about every successful open, with the
   /// from/to versions when it migrated. Set once in `main`; null in tests.
@@ -211,6 +211,12 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(myAchievements);
         await m.createTable(pendingClaims);
         await m.createTable(achievementCache);
+      }
+      // v17 (D160): whether checking into a run (and its series) counts
+      // towards club run achievements, e.g. parkrun tourism opts out.
+      if (from < 17) {
+        await m.addColumn(sessions, sessions.countsForAchievements);
+        await m.addColumn(sessionSeries, sessionSeries.countsForAchievements);
       }
     },
   );

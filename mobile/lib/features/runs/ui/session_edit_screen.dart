@@ -71,6 +71,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
   late String? _venueId;
   late String _groupMode;
   late bool _usesRoutes;
+  late bool _countsForAchievements;
   String? _coordinatorId;
   String? _coordinatorName;
   bool _coordinatorChanged = false;
@@ -101,6 +102,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
     _venueId = s?.venueId;
     _groupMode = s?.groupMode ?? 'open';
     _usesRoutes = s?.usesRoutes ?? true;
+    _countsForAchievements = s?.countsForAchievements ?? true;
     _coordinatorId = s?.coordinatorMemberId;
     _coordinatorName = s?.coordinatorName;
   }
@@ -155,6 +157,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
               durationMin: duration,
               groupMode: _groupMode,
               usesRoutes: _usesRoutes,
+              countsForAchievements: _countsForAchievements,
               venueId: _venueId,
               notes: notes,
               imageUrl: image,
@@ -172,6 +175,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
               imageUrl: image,
               websiteUrl: website,
               usesRoutes: _usesRoutes,
+              countsForAchievements: _countsForAchievements,
               localDate: _dateEditable ? _date : null,
               setCoordinator: _coordinatorChanged,
               coordinatorMemberId: _coordinatorId,
@@ -291,6 +295,11 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
                 ),
                 formGap,
               ],
+              CountsForAchievementsSwitch(
+                value: _countsForAchievements,
+                onChanged: (v) => setState(() => _countsForAchievements = v),
+              ),
+              formGap,
               if (isRaceMode(_groupMode)) ...[
                 TextFormField(
                   key: const ValueKey('race-website-field'),

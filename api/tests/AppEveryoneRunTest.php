@@ -85,4 +85,35 @@ class AppEveryoneRunTest extends AppGroupsBase
         }));
         $this->assertTrue($plainRun[0]['usesRoutes']);
     }
+
+    public function testCountsForAchievementsDefaultsToTrueAndCanBeSwitchedOffOnASeriesOrAdHocRun()
+    {
+        [$status, $series] = $this->api('POST', '/series', 'admin', [
+            'title' => 'Saturday parkrun', 'weekday' => 6, 'startTime' => '09:00', 'groupMode' => 'events',
+            'countsForAchievements' => false,
+        ]);
+        $this->assertSame(201, $status);
+        $this->assertFalse($series['countsForAchievements']);
+
+        [, $sessions] = $this->api('GET', '/sessions', 'plain');
+        $mine = array_values(array_filter($sessions['items'], function ($i) use ($series) {
+            return $i['seriesId'] === $series['id'];
+        }));
+        $this->assertNotEmpty($mine);
+        $this->assertFalse($mine[0]['countsForAchievements']);
+
+        [$status, $adHoc] = $this->api('POST', '/sessions', 'admin', [
+            'title' => 'Christmas do', 'localDate' => '2026-12-18', 'startTime' => '19:00', 'groupMode' => 'social',
+            'countsForAchievements' => false,
+        ]);
+        $this->assertSame(201, $status);
+        $this->assertFalse($adHoc['countsForAchievements']);
+
+        $plain = $this->session();
+        [, $all2] = $this->api('GET', '/sessions', 'plain');
+        $plainRun = array_values(array_filter($all2['items'], function ($i) use ($plain) {
+            return $i['id'] === $plain->id;
+        }));
+        $this->assertTrue($plainRun[0]['countsForAchievements']);
+    }
 }

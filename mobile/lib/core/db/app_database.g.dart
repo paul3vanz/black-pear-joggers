@@ -3935,6 +3935,21 @@ class $SessionSeriesTable extends SessionSeries
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _countsForAchievementsMeta =
+      const VerificationMeta('countsForAchievements');
+  @override
+  late final GeneratedColumn<bool> countsForAchievements =
+      GeneratedColumn<bool>(
+        'counts_for_achievements',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("counts_for_achievements" IN (0, 1))',
+        ),
+        defaultValue: const Constant(true),
+      );
   static const VerificationMeta _cmsSlugMeta = const VerificationMeta(
     'cmsSlug',
   );
@@ -3983,6 +3998,7 @@ class $SessionSeriesTable extends SessionSeries
     validUntil,
     groupMode,
     usesRoutes,
+    countsForAchievements,
     cmsSlug,
     imageUrl,
     updatedAt,
@@ -4097,6 +4113,15 @@ class $SessionSeriesTable extends SessionSeries
         usesRoutes.isAcceptableOrUnknown(data['uses_routes']!, _usesRoutesMeta),
       );
     }
+    if (data.containsKey('counts_for_achievements')) {
+      context.handle(
+        _countsForAchievementsMeta,
+        countsForAchievements.isAcceptableOrUnknown(
+          data['counts_for_achievements']!,
+          _countsForAchievementsMeta,
+        ),
+      );
+    }
     if (data.containsKey('cms_slug')) {
       context.handle(
         _cmsSlugMeta,
@@ -4178,6 +4203,10 @@ class $SessionSeriesTable extends SessionSeries
         DriftSqlType.bool,
         data['${effectivePrefix}uses_routes'],
       )!,
+      countsForAchievements: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}counts_for_achievements'],
+      )!,
       cmsSlug: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}cms_slug'],
@@ -4221,6 +4250,11 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
 
   /// Whether the run has set routes, so its Routes card shows (D140).
   final bool usesRoutes;
+
+  /// Whether checking into the run counts towards club run achievements, off
+  /// for things listed as runs that are not a club event, e.g. parkrun
+  /// tourism (D160).
+  final bool countsForAchievements;
   final String? cmsSlug;
 
   /// Optional banner image URL (D49).
@@ -4240,6 +4274,7 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     this.validUntil,
     required this.groupMode,
     required this.usesRoutes,
+    required this.countsForAchievements,
     this.cmsSlug,
     this.imageUrl,
     required this.updatedAt,
@@ -4268,6 +4303,7 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     }
     map['group_mode'] = Variable<String>(groupMode);
     map['uses_routes'] = Variable<bool>(usesRoutes);
+    map['counts_for_achievements'] = Variable<bool>(countsForAchievements);
     if (!nullToAbsent || cmsSlug != null) {
       map['cms_slug'] = Variable<String>(cmsSlug);
     }
@@ -4301,6 +4337,7 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
           : Value(validUntil),
       groupMode: Value(groupMode),
       usesRoutes: Value(usesRoutes),
+      countsForAchievements: Value(countsForAchievements),
       cmsSlug: cmsSlug == null && nullToAbsent
           ? const Value.absent()
           : Value(cmsSlug),
@@ -4330,6 +4367,9 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
       validUntil: serializer.fromJson<String?>(json['validUntil']),
       groupMode: serializer.fromJson<String>(json['groupMode']),
       usesRoutes: serializer.fromJson<bool>(json['usesRoutes']),
+      countsForAchievements: serializer.fromJson<bool>(
+        json['countsForAchievements'],
+      ),
       cmsSlug: serializer.fromJson<String?>(json['cmsSlug']),
       imageUrl: serializer.fromJson<String?>(json['imageUrl']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -4352,6 +4392,9 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
       'validUntil': serializer.toJson<String?>(validUntil),
       'groupMode': serializer.toJson<String>(groupMode),
       'usesRoutes': serializer.toJson<bool>(usesRoutes),
+      'countsForAchievements': serializer.toJson<bool>(
+        countsForAchievements,
+      ),
       'cmsSlug': serializer.toJson<String?>(cmsSlug),
       'imageUrl': serializer.toJson<String?>(imageUrl),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -4372,6 +4415,7 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     Value<String?> validUntil = const Value.absent(),
     String? groupMode,
     bool? usesRoutes,
+    bool? countsForAchievements,
     Value<String?> cmsSlug = const Value.absent(),
     Value<String?> imageUrl = const Value.absent(),
     DateTime? updatedAt,
@@ -4389,6 +4433,7 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     validUntil: validUntil.present ? validUntil.value : this.validUntil,
     groupMode: groupMode ?? this.groupMode,
     usesRoutes: usesRoutes ?? this.usesRoutes,
+    countsForAchievements: countsForAchievements ?? this.countsForAchievements,
     cmsSlug: cmsSlug.present ? cmsSlug.value : this.cmsSlug,
     imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -4418,6 +4463,9 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
       usesRoutes: data.usesRoutes.present
           ? data.usesRoutes.value
           : this.usesRoutes,
+      countsForAchievements: data.countsForAchievements.present
+          ? data.countsForAchievements.value
+          : this.countsForAchievements,
       cmsSlug: data.cmsSlug.present ? data.cmsSlug.value : this.cmsSlug,
       imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -4440,6 +4488,7 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
           ..write('validUntil: $validUntil, ')
           ..write('groupMode: $groupMode, ')
           ..write('usesRoutes: $usesRoutes, ')
+          ..write('countsForAchievements: $countsForAchievements, ')
           ..write('cmsSlug: $cmsSlug, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('updatedAt: $updatedAt')
@@ -4462,6 +4511,7 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     validUntil,
     groupMode,
     usesRoutes,
+    countsForAchievements,
     cmsSlug,
     imageUrl,
     updatedAt,
@@ -4483,6 +4533,7 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
           other.validUntil == this.validUntil &&
           other.groupMode == this.groupMode &&
           other.usesRoutes == this.usesRoutes &&
+          other.countsForAchievements == this.countsForAchievements &&
           other.cmsSlug == this.cmsSlug &&
           other.imageUrl == this.imageUrl &&
           other.updatedAt == this.updatedAt);
@@ -4502,6 +4553,7 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
   final Value<String?> validUntil;
   final Value<String> groupMode;
   final Value<bool> usesRoutes;
+  final Value<bool> countsForAchievements;
   final Value<String?> cmsSlug;
   final Value<String?> imageUrl;
   final Value<DateTime> updatedAt;
@@ -4520,6 +4572,7 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     this.validUntil = const Value.absent(),
     this.groupMode = const Value.absent(),
     this.usesRoutes = const Value.absent(),
+    this.countsForAchievements = const Value.absent(),
     this.cmsSlug = const Value.absent(),
     this.imageUrl = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -4539,6 +4592,7 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     this.validUntil = const Value.absent(),
     required String groupMode,
     this.usesRoutes = const Value.absent(),
+    this.countsForAchievements = const Value.absent(),
     this.cmsSlug = const Value.absent(),
     this.imageUrl = const Value.absent(),
     required DateTime updatedAt,
@@ -4565,6 +4619,7 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     Expression<String>? validUntil,
     Expression<String>? groupMode,
     Expression<bool>? usesRoutes,
+    Expression<bool>? countsForAchievements,
     Expression<String>? cmsSlug,
     Expression<String>? imageUrl,
     Expression<DateTime>? updatedAt,
@@ -4584,6 +4639,8 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
       if (validUntil != null) 'valid_until': validUntil,
       if (groupMode != null) 'group_mode': groupMode,
       if (usesRoutes != null) 'uses_routes': usesRoutes,
+      if (countsForAchievements != null)
+        'counts_for_achievements': countsForAchievements,
       if (cmsSlug != null) 'cms_slug': cmsSlug,
       if (imageUrl != null) 'image_url': imageUrl,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -4605,6 +4662,7 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     Value<String?>? validUntil,
     Value<String>? groupMode,
     Value<bool>? usesRoutes,
+    Value<bool>? countsForAchievements,
     Value<String?>? cmsSlug,
     Value<String?>? imageUrl,
     Value<DateTime>? updatedAt,
@@ -4624,6 +4682,8 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
       validUntil: validUntil ?? this.validUntil,
       groupMode: groupMode ?? this.groupMode,
       usesRoutes: usesRoutes ?? this.usesRoutes,
+      countsForAchievements:
+          countsForAchievements ?? this.countsForAchievements,
       cmsSlug: cmsSlug ?? this.cmsSlug,
       imageUrl: imageUrl ?? this.imageUrl,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -4673,6 +4733,11 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     if (usesRoutes.present) {
       map['uses_routes'] = Variable<bool>(usesRoutes.value);
     }
+    if (countsForAchievements.present) {
+      map['counts_for_achievements'] = Variable<bool>(
+        countsForAchievements.value,
+      );
+    }
     if (cmsSlug.present) {
       map['cms_slug'] = Variable<String>(cmsSlug.value);
     }
@@ -4704,6 +4769,7 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
           ..write('validUntil: $validUntil, ')
           ..write('groupMode: $groupMode, ')
           ..write('usesRoutes: $usesRoutes, ')
+          ..write('countsForAchievements: $countsForAchievements, ')
           ..write('cmsSlug: $cmsSlug, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('updatedAt: $updatedAt, ')
@@ -4866,6 +4932,21 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _countsForAchievementsMeta =
+      const VerificationMeta('countsForAchievements');
+  @override
+  late final GeneratedColumn<bool> countsForAchievements =
+      GeneratedColumn<bool>(
+        'counts_for_achievements',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("counts_for_achievements" IN (0, 1))',
+        ),
+        defaultValue: const Constant(true),
+      );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -5028,6 +5109,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     localEndTime,
     groupMode,
     usesRoutes,
+    countsForAchievements,
     status,
     cancelReason,
     imageUrl,
@@ -5158,6 +5240,15 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       context.handle(
         _usesRoutesMeta,
         usesRoutes.isAcceptableOrUnknown(data['uses_routes']!, _usesRoutesMeta),
+      );
+    }
+    if (data.containsKey('counts_for_achievements')) {
+      context.handle(
+        _countsForAchievementsMeta,
+        countsForAchievements.isAcceptableOrUnknown(
+          data['counts_for_achievements']!,
+          _countsForAchievementsMeta,
+        ),
       );
     }
     if (data.containsKey('status')) {
@@ -5323,6 +5414,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         DriftSqlType.bool,
         data['${effectivePrefix}uses_routes'],
       )!,
+      countsForAchievements: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}counts_for_achievements'],
+      )!,
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -5405,6 +5500,11 @@ class Session extends DataClass implements Insertable<Session> {
   /// Whether the run has set routes, so its Routes card shows (D140).
   final bool usesRoutes;
 
+  /// Whether checking into the run counts towards club run achievements, off
+  /// for things listed as runs that are not a club event, e.g. parkrun
+  /// tourism (D160).
+  final bool countsForAchievements;
+
   /// `scheduled` | `cancelled`.
   final String status;
   final String? cancelReason;
@@ -5452,6 +5552,7 @@ class Session extends DataClass implements Insertable<Session> {
     this.localEndTime,
     required this.groupMode,
     required this.usesRoutes,
+    required this.countsForAchievements,
     required this.status,
     this.cancelReason,
     this.imageUrl,
@@ -5493,6 +5594,7 @@ class Session extends DataClass implements Insertable<Session> {
     }
     map['group_mode'] = Variable<String>(groupMode);
     map['uses_routes'] = Variable<bool>(usesRoutes);
+    map['counts_for_achievements'] = Variable<bool>(countsForAchievements);
     map['status'] = Variable<String>(status);
     if (!nullToAbsent || cancelReason != null) {
       map['cancel_reason'] = Variable<String>(cancelReason);
@@ -5555,6 +5657,7 @@ class Session extends DataClass implements Insertable<Session> {
           : Value(localEndTime),
       groupMode: Value(groupMode),
       usesRoutes: Value(usesRoutes),
+      countsForAchievements: Value(countsForAchievements),
       status: Value(status),
       cancelReason: cancelReason == null && nullToAbsent
           ? const Value.absent()
@@ -5611,6 +5714,9 @@ class Session extends DataClass implements Insertable<Session> {
       localEndTime: serializer.fromJson<String?>(json['localEndTime']),
       groupMode: serializer.fromJson<String>(json['groupMode']),
       usesRoutes: serializer.fromJson<bool>(json['usesRoutes']),
+      countsForAchievements: serializer.fromJson<bool>(
+        json['countsForAchievements'],
+      ),
       status: serializer.fromJson<String>(json['status']),
       cancelReason: serializer.fromJson<String?>(json['cancelReason']),
       imageUrl: serializer.fromJson<String?>(json['imageUrl']),
@@ -5646,6 +5752,9 @@ class Session extends DataClass implements Insertable<Session> {
       'localEndTime': serializer.toJson<String?>(localEndTime),
       'groupMode': serializer.toJson<String>(groupMode),
       'usesRoutes': serializer.toJson<bool>(usesRoutes),
+      'countsForAchievements': serializer.toJson<bool>(
+        countsForAchievements,
+      ),
       'status': serializer.toJson<String>(status),
       'cancelReason': serializer.toJson<String?>(cancelReason),
       'imageUrl': serializer.toJson<String?>(imageUrl),
@@ -5677,6 +5786,7 @@ class Session extends DataClass implements Insertable<Session> {
     Value<String?> localEndTime = const Value.absent(),
     String? groupMode,
     bool? usesRoutes,
+    bool? countsForAchievements,
     String? status,
     Value<String?> cancelReason = const Value.absent(),
     Value<String?> imageUrl = const Value.absent(),
@@ -5707,6 +5817,7 @@ class Session extends DataClass implements Insertable<Session> {
     localEndTime: localEndTime.present ? localEndTime.value : this.localEndTime,
     groupMode: groupMode ?? this.groupMode,
     usesRoutes: usesRoutes ?? this.usesRoutes,
+    countsForAchievements: countsForAchievements ?? this.countsForAchievements,
     status: status ?? this.status,
     cancelReason: cancelReason.present ? cancelReason.value : this.cancelReason,
     imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
@@ -5749,6 +5860,9 @@ class Session extends DataClass implements Insertable<Session> {
       usesRoutes: data.usesRoutes.present
           ? data.usesRoutes.value
           : this.usesRoutes,
+      countsForAchievements: data.countsForAchievements.present
+          ? data.countsForAchievements.value
+          : this.countsForAchievements,
       status: data.status.present ? data.status.value : this.status,
       cancelReason: data.cancelReason.present
           ? data.cancelReason.value
@@ -5802,6 +5916,7 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('localEndTime: $localEndTime, ')
           ..write('groupMode: $groupMode, ')
           ..write('usesRoutes: $usesRoutes, ')
+          ..write('countsForAchievements: $countsForAchievements, ')
           ..write('status: $status, ')
           ..write('cancelReason: $cancelReason, ')
           ..write('imageUrl: $imageUrl, ')
@@ -5835,6 +5950,7 @@ class Session extends DataClass implements Insertable<Session> {
     localEndTime,
     groupMode,
     usesRoutes,
+    countsForAchievements,
     status,
     cancelReason,
     imageUrl,
@@ -5867,6 +5983,7 @@ class Session extends DataClass implements Insertable<Session> {
           other.localEndTime == this.localEndTime &&
           other.groupMode == this.groupMode &&
           other.usesRoutes == this.usesRoutes &&
+          other.countsForAchievements == this.countsForAchievements &&
           other.status == this.status &&
           other.cancelReason == this.cancelReason &&
           other.imageUrl == this.imageUrl &&
@@ -5897,6 +6014,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<String?> localEndTime;
   final Value<String> groupMode;
   final Value<bool> usesRoutes;
+  final Value<bool> countsForAchievements;
   final Value<String> status;
   final Value<String?> cancelReason;
   final Value<String?> imageUrl;
@@ -5926,6 +6044,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.localEndTime = const Value.absent(),
     this.groupMode = const Value.absent(),
     this.usesRoutes = const Value.absent(),
+    this.countsForAchievements = const Value.absent(),
     this.status = const Value.absent(),
     this.cancelReason = const Value.absent(),
     this.imageUrl = const Value.absent(),
@@ -5956,6 +6075,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.localEndTime = const Value.absent(),
     required String groupMode,
     this.usesRoutes = const Value.absent(),
+    this.countsForAchievements = const Value.absent(),
     this.status = const Value.absent(),
     this.cancelReason = const Value.absent(),
     this.imageUrl = const Value.absent(),
@@ -5994,6 +6114,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<String>? localEndTime,
     Expression<String>? groupMode,
     Expression<bool>? usesRoutes,
+    Expression<bool>? countsForAchievements,
     Expression<String>? status,
     Expression<String>? cancelReason,
     Expression<String>? imageUrl,
@@ -6024,6 +6145,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (localEndTime != null) 'local_end_time': localEndTime,
       if (groupMode != null) 'group_mode': groupMode,
       if (usesRoutes != null) 'uses_routes': usesRoutes,
+      if (countsForAchievements != null)
+        'counts_for_achievements': countsForAchievements,
       if (status != null) 'status': status,
       if (cancelReason != null) 'cancel_reason': cancelReason,
       if (imageUrl != null) 'image_url': imageUrl,
@@ -6057,6 +6180,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<String?>? localEndTime,
     Value<String>? groupMode,
     Value<bool>? usesRoutes,
+    Value<bool>? countsForAchievements,
     Value<String>? status,
     Value<String?>? cancelReason,
     Value<String?>? imageUrl,
@@ -6087,6 +6211,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       localEndTime: localEndTime ?? this.localEndTime,
       groupMode: groupMode ?? this.groupMode,
       usesRoutes: usesRoutes ?? this.usesRoutes,
+      countsForAchievements:
+          countsForAchievements ?? this.countsForAchievements,
       status: status ?? this.status,
       cancelReason: cancelReason ?? this.cancelReason,
       imageUrl: imageUrl ?? this.imageUrl,
@@ -6148,6 +6274,11 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     }
     if (usesRoutes.present) {
       map['uses_routes'] = Variable<bool>(usesRoutes.value);
+    }
+    if (countsForAchievements.present) {
+      map['counts_for_achievements'] = Variable<bool>(
+        countsForAchievements.value,
+      );
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
@@ -6213,6 +6344,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('localEndTime: $localEndTime, ')
           ..write('groupMode: $groupMode, ')
           ..write('usesRoutes: $usesRoutes, ')
+          ..write('countsForAchievements: $countsForAchievements, ')
           ..write('status: $status, ')
           ..write('cancelReason: $cancelReason, ')
           ..write('imageUrl: $imageUrl, ')
@@ -15939,6 +16071,7 @@ typedef $$SessionSeriesTableCreateCompanionBuilder =
       Value<String?> validUntil,
       required String groupMode,
       Value<bool> usesRoutes,
+      Value<bool> countsForAchievements,
       Value<String?> cmsSlug,
       Value<String?> imageUrl,
       required DateTime updatedAt,
@@ -15959,6 +16092,7 @@ typedef $$SessionSeriesTableUpdateCompanionBuilder =
       Value<String?> validUntil,
       Value<String> groupMode,
       Value<bool> usesRoutes,
+      Value<bool> countsForAchievements,
       Value<String?> cmsSlug,
       Value<String?> imageUrl,
       Value<DateTime> updatedAt,
@@ -16036,6 +16170,11 @@ class $$SessionSeriesTableFilterComposer
 
   ColumnFilters<bool> get usesRoutes => $composableBuilder(
     column: $table.usesRoutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get countsForAchievements => $composableBuilder(
+    column: $table.countsForAchievements,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16129,6 +16268,11 @@ class $$SessionSeriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get countsForAchievements => $composableBuilder(
+    column: $table.countsForAchievements,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get cmsSlug => $composableBuilder(
     column: $table.cmsSlug,
     builder: (column) => ColumnOrderings(column),
@@ -16203,6 +16347,11 @@ class $$SessionSeriesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get countsForAchievements => $composableBuilder(
+    column: $table.countsForAchievements,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get cmsSlug =>
       $composableBuilder(column: $table.cmsSlug, builder: (column) => column);
 
@@ -16257,6 +16406,7 @@ class $$SessionSeriesTableTableManager
                 Value<String?> validUntil = const Value.absent(),
                 Value<String> groupMode = const Value.absent(),
                 Value<bool> usesRoutes = const Value.absent(),
+                Value<bool> countsForAchievements = const Value.absent(),
                 Value<String?> cmsSlug = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -16275,6 +16425,7 @@ class $$SessionSeriesTableTableManager
                 validUntil: validUntil,
                 groupMode: groupMode,
                 usesRoutes: usesRoutes,
+                countsForAchievements: countsForAchievements,
                 cmsSlug: cmsSlug,
                 imageUrl: imageUrl,
                 updatedAt: updatedAt,
@@ -16295,6 +16446,7 @@ class $$SessionSeriesTableTableManager
                 Value<String?> validUntil = const Value.absent(),
                 required String groupMode,
                 Value<bool> usesRoutes = const Value.absent(),
+                Value<bool> countsForAchievements = const Value.absent(),
                 Value<String?> cmsSlug = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
                 required DateTime updatedAt,
@@ -16313,6 +16465,7 @@ class $$SessionSeriesTableTableManager
                 validUntil: validUntil,
                 groupMode: groupMode,
                 usesRoutes: usesRoutes,
+                countsForAchievements: countsForAchievements,
                 cmsSlug: cmsSlug,
                 imageUrl: imageUrl,
                 updatedAt: updatedAt,
@@ -16367,6 +16520,7 @@ typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
   Value<String?> localEndTime,
   required String groupMode,
   Value<bool> usesRoutes,
+  Value<bool> countsForAchievements,
   Value<String> status,
   Value<String?> cancelReason,
   Value<String?> imageUrl,
@@ -16397,6 +16551,7 @@ typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<String?> localEndTime,
   Value<String> groupMode,
   Value<bool> usesRoutes,
+  Value<bool> countsForAchievements,
   Value<String> status,
   Value<String?> cancelReason,
   Value<String?> imageUrl,
@@ -16489,6 +16644,11 @@ class $$SessionsTableFilterComposer
 
   ColumnFilters<bool> get usesRoutes => $composableBuilder(
     column: $table.usesRoutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get countsForAchievements => $composableBuilder(
+    column: $table.countsForAchievements,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16637,6 +16797,11 @@ class $$SessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get countsForAchievements => $composableBuilder(
+    column: $table.countsForAchievements,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -16762,6 +16927,11 @@ class $$SessionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get countsForAchievements => $composableBuilder(
+    column: $table.countsForAchievements,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
 
@@ -16864,6 +17034,7 @@ class $$SessionsTableTableManager
                 Value<String?> localEndTime = const Value.absent(),
                 Value<String> groupMode = const Value.absent(),
                 Value<bool> usesRoutes = const Value.absent(),
+                Value<bool> countsForAchievements = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> cancelReason = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
@@ -16893,6 +17064,7 @@ class $$SessionsTableTableManager
                 localEndTime: localEndTime,
                 groupMode: groupMode,
                 usesRoutes: usesRoutes,
+                countsForAchievements: countsForAchievements,
                 status: status,
                 cancelReason: cancelReason,
                 imageUrl: imageUrl,
@@ -16924,6 +17096,7 @@ class $$SessionsTableTableManager
                 Value<String?> localEndTime = const Value.absent(),
                 required String groupMode,
                 Value<bool> usesRoutes = const Value.absent(),
+                Value<bool> countsForAchievements = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> cancelReason = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
@@ -16953,6 +17126,7 @@ class $$SessionsTableTableManager
                 localEndTime: localEndTime,
                 groupMode: groupMode,
                 usesRoutes: usesRoutes,
+                countsForAchievements: countsForAchievements,
                 status: status,
                 cancelReason: cancelReason,
                 imageUrl: imageUrl,

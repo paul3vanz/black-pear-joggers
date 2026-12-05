@@ -34,7 +34,9 @@ class PaceTimeController extends ChangeNotifier {
   }
 
   /// Fills the boxes from `m:ss` (or a bare number of minutes). Anything else
-  /// puts the raw text in the minutes box.
+  /// puts the raw text in the minutes box. `9:00` fills the seconds box with
+  /// `00` rather than leaving it blank, so a loaded pace of exactly 9 minutes
+  /// reads as deliberately "zero seconds", not as an incomplete field.
   set text(String value) {
     final v = value.trim();
     if (v.isEmpty) {
@@ -48,8 +50,7 @@ class PaceTimeController extends ChangeNotifier {
       seconds.text = '';
     } else {
       minutes.text = v.substring(0, i);
-      final s = v.substring(i + 1);
-      seconds.text = s == '00' ? '' : s;
+      seconds.text = v.substring(i + 1);
     }
   }
 

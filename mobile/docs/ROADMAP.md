@@ -460,6 +460,16 @@ Decisions D153-D159. Contract and fixture unchanged except where noted.
 - [x] Change a run's group/pace format after creation; blocked where existing groups wouldn't carry over (D158)
 - [x] Coached session format: no "No groups yet"/coverage panel, no pace-groups-added prompt on "I'm coming" (D156)
 
+## Tweaks (2026-12-05, round 2): further member-reported fixes
+
+Decisions D160-D161.
+- [x] Opt a run (series or ad-hoc) out of counting towards club-run achievements, e.g. parkrun tourism (D160)
+  - [ ] Host: run migration `2026_12_05_090000_add_counts_for_achievements_to_runs.php`
+- [x] Running preferences: entering 0 or 00 seconds no longer looks like it blocks Save; a loaded pace of exactly
+      N minutes now shows `00` in the seconds box instead of leaving it blank
+- [x] Event-group (parkrun/race) attendee names no longer restricted to members of that same event; shown to
+      every member like a pace group's list, same masking, same person-per-row layout (D161)
+
 ## Backlog
 
 - PBs and Magic Mile results on the profile (API already has these)

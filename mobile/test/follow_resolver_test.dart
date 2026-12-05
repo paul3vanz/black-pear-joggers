@@ -67,6 +67,7 @@ void main() {
       localStartTime: '19:00',
       groupMode: 'paced',
       usesRoutes: true,
+      countsForAchievements: true,
       status: 'scheduled',
       isDetached: false,
       summaryJson: jsonEncode({'myStatus': myStatus, 'myLeading': leading}),

@@ -144,6 +144,8 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
   late String? _venueId = widget.series?.venueId;
   late String _groupMode = widget.series?.groupMode ?? 'paced';
   late bool _usesRoutes = widget.series?.usesRoutes ?? true;
+  late bool _countsForAchievements =
+      widget.series?.countsForAchievements ?? true;
   bool _saving = false;
 
   @override
@@ -185,6 +187,7 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
               validUntil: _validUntil,
               groupMode: _groupMode,
               usesRoutes: _usesRoutes,
+              countsForAchievements: _countsForAchievements,
               cmsSlug: _nullIfEmpty(_slug),
               imageUrl: _nullIfEmpty(_imageUrl),
             )
@@ -202,6 +205,7 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
               validUntil: _validUntil,
               groupMode: _groupMode,
               usesRoutes: _usesRoutes,
+              countsForAchievements: _countsForAchievements,
               cmsSlug: _nullIfEmpty(_slug),
               imageUrl: _nullIfEmpty(_imageUrl),
             ),
@@ -354,6 +358,10 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
                   value: _usesRoutes,
                   onChanged: (v) => setState(() => _usesRoutes = v),
                 ),
+              CountsForAchievementsSwitch(
+                value: _countsForAchievements,
+                onChanged: (v) => setState(() => _countsForAchievements = v),
+              ),
               formGap,
               TextFormField(
                 controller: _slug,

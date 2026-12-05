@@ -25,6 +25,7 @@ final class ClubSession extends Model
         'is_detached' => false,
         'has_end' => true,
         'uses_routes' => true,
+        'counts_for_achievements' => true,
     ];
 
     protected $fillable = [
@@ -49,6 +50,7 @@ final class ClubSession extends Model
         'cancel_reason',
         'is_detached',
         'uses_routes',
+        'counts_for_achievements',
     ];
 
     protected $casts = [
@@ -57,6 +59,7 @@ final class ClubSession extends Model
         'is_detached' => 'boolean',
         'has_end' => 'boolean',
         'uses_routes' => 'boolean',
+        'counts_for_achievements' => 'boolean',
     ];
 
     public function localDateYmd(): string

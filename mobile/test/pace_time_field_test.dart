@@ -19,12 +19,12 @@ void main() {
       expect(c.text, '9:30');
     });
 
-    test('the text setter fills both boxes', () {
+    test('the text setter fills both boxes, 00 seconds shown explicitly', () {
       final c = PaceTimeController(text: '10:15');
       addTearDown(c.dispose);
       expect([c.minutes.text, c.seconds.text], ['10', '15']);
       c.text = '9:00';
-      expect([c.minutes.text, c.seconds.text], ['9', '']);
+      expect([c.minutes.text, c.seconds.text], ['9', '00']);
       c.text = '';
       expect(c.isEmpty, isTrue);
     });

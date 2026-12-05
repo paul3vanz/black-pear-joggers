@@ -160,6 +160,7 @@ void main() {
       localEndTime: null,
       groupMode: 'events',
       usesRoutes: true,
+      countsForAchievements: true,
       status: status,
       seriesId: null,
       occurrenceDate: null,

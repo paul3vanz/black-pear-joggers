@@ -1348,3 +1348,37 @@ not a run, has one shared list and chat, and an optional coordinator (the existi
 on every run, needed no change). The "Has set routes" switch is left showing for `social`, same as `everyone`:
 unlike `events`/`race` its stored value has a genuine effect (the routes card under "Who's coming"), so hiding it
 would remove real functionality a committee member might still want for a venue-based social.
+
+**D160 — A run can opt out of counting towards club-run achievements (2026-12-05).** A member confirmed attendance
+at a parkrun (listed in the app for car-sharing/visibility, not a real club event) and was told it would count
+towards a club-run badge, which it shouldn't: parkrun tourism isn't "a club run". Rather than hard-coding the
+`events` groupMode as never counting (the member might reasonably want some events-mode listings, or a one-off
+social that is genuinely club-organised, to count, and might equally want to exclude an ad-hoc pace-group run that
+turned out not to be a real club outing), a new `countsForAchievements` boolean (default true) is added to both
+series and ad-hoc runs, settable by the committee independently of groupMode — mirroring `usesRoutes` (D140)
+field-for-field: same default, same inheritance from series to generated occurrences via
+`SessionGenerator::fieldsFor`, same per-occurrence-edit-detaches-it rule (added to the same `$before`/`$after`
+diff in `AppSessionController::update` that D158 introduced for `groupMode`, to avoid repeating that exact
+silent-revert bug for a second field). The check-in itself ("did you make it?") is unaffected either way — only
+`AchievementEngine::attended()`, the query every attendance-based rule is built on, additionally requires
+`sessions.counts_for_achievements = true`. An award already earned is not clawed back if the flag is switched off
+later, consistent with the rest of the achievements system never taking an award away automatically. The local
+Drift cache needed the same new column on both tables (schema v16 → v17) to carry the field through the app's
+offline-first `Session`/`SeriesRow` providers, exactly as `usesRoutes` already does, since the committee-facing
+toggle in the run/series editors reads and writes through those streams like every other field there.
+
+**D161 — Event-group attendee names are no longer restricted to the same event (2026-12-05).** Since Phase 4/8
+(D77), `GET sessions/{id}/plan` gave a non-admin caller full visibility of who was going to a pace group and at
+what pace (masked to "Sam B."), but for an `events`/`race` run's groups (which parkrun, the one race group) it
+showed names only to members already in that same event, or to committee/admin/coordinator — everyone else got
+counts only. The member who owns this club's admin role asked for that restriction removed: an event group should
+work exactly like a pace group, visible to every member regardless of which event (or none) they picked
+themselves, with the same first-name/last-initial masking. The fix collapses `AppAttendanceController::plan()`'s
+three-way branch (`seeAll` / "same event" / "ordinary group") into two (`seeAll` / everyone else gets the masked
+`names()` shape), for every group regardless of `kind`, and drops the `isEventMode()` exception that withheld
+`unassigned.members` on an event run from non-managers. The now-unused `eventNames()` helper (short names, no
+pace, event-only) is deleted. App-side, `EventCard`'s "Also going" row is no longer gated on `mine || showNames`
+(a client mirror of the old server restriction, now meaningless) and is rendered with the shared `AttendeeList`
+widget instead of a bare `Wrap` of name chips, so it reads as a person-per-row list — avatar and name on the
+left, pace (or "no pace set") on the right, exactly like a pace group's list — matching the member's explicit ask
+for consistent presentation, not just consistent visibility.

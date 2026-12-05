@@ -106,6 +106,7 @@ void main() {
       localEndTime: '20:30',
       groupMode: mode,
       usesRoutes: true,
+      countsForAchievements: true,
       status: 'scheduled',
       seriesId: null,
       occurrenceDate: null,

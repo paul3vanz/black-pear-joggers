@@ -1153,10 +1153,10 @@ unchanged. All routes are under `/app/clubs/{clubId}` with `club:required`.
   for pace groups (no new endpoint). `going` with no `groupId` is still allowed ("going, event not chosen yet").
 - Counts: the group's `goingCount` already counts attendees with that `groupId`. The session `summary` is
   unchanged; the app derives "3 going to 2 events" from the groups it already has.
-- **Names for event attendees:** `GET sessions/{id}/plan` (Phase 4) returns attendee names only to leaders,
-  coordinator and committee. For groups of kind `event`, it also returns the attendee names (member id,
-  display name, status) to any member who is **in that same group** (going/maybe with that `groupId`), and only
-  for that group. Everyone else still gets counts. (D77.)
+- **Names for event attendees:** `GET sessions/{id}/plan` (Phase 4) returns full names to leaders, coordinator
+  and committee, and short names ("Sam B.") with pace to every other member, for every group including event
+  groups — the same rule as a pace group, with no membership or role restriction (D161; before that, an event
+  group's names were visible only to members of that same event, or committee/admin/coordinator, D77).
 
 ### Event locations
 - Table `event_locations` (club-scoped, soft deletes): `id uuid, club_id, kind` (`parkrun`|`race`|`other`),
@@ -1194,11 +1194,12 @@ Follow the hosting constraints in `api/CLAUDE.md`.
 - **Runs card** for `events`/`race` sessions: no pace strip, no "needs leader" chips. Summary line: "3 going to 2
   events", "1 going", or "No one has picked a parkrun yet"; for yourself "You're going to Worcester parkrun".
   Never shows "N groups".
-- **Run page** for `events`: heading "Where are you running?", the event cards (name, going count, note, your
-  fellow attendees with avatars when you are in it, **I'm going / Leave**, **Chat**) and an **Add a
+- **Run page** for `events`: heading "Where are you running?", the event cards (name, going count, note, who
+  else is going — a person-per-row list with avatar/name and pace, same layout as a pace group's list, shown to
+  everyone regardless of which event they picked, D161 — **I'm going / Leave**, **Chat**) and an **Add a
   parkrun/event** button opening a picker (search the club's event locations; recently used first; "Other…" to
   type a name; if the user may add race/other locations they can save it). For `race`: one card ("Who's going":
-  counts, names if you're going, I'm going / Can't go, Chat). No pace note, no coverage card, no pick-a-group
+  counts, the same names list, I'm going / Can't go, Chat). No pace note, no coverage card, no pick-a-group
   prompt, no leader controls.
 - **Lead a run** and the committee coverage view skip these modes.
 - **Committee:** can manage event locations (list, add, edit, delete) from the Profile tab's committee area.
@@ -1231,9 +1232,10 @@ No deviations from the contract above. Choices made where it was silent:
   made the run, and its `label` follows the run's title when the run is renamed. `DELETE groups/{id}` is 403 for people who
   may not delete it, otherwise 409 `race_group_fixed` (checked before the closed-run 409).
   A series with `groupMode: race` is 422 on `groupMode` ("Races are one-off runs.") on create and on PATCH.
-- **Plan names:** members of the same event group get `attendees: [{memberId, displayName, status}]` for that group only,
-  with `displayName` the short "Sam B." form (`ThreadAccess::shortName`) and no pace fields, sorted by name. Leaders,
-  coordinator and committee still get the full `names()` shape (full display name, pace) for every group.
+- **Plan names (superseded by D161, see the 2026-12-05 update below):** members of the same event group get
+  `attendees: [{memberId, displayName, status}]` for that group only, with `displayName` the short "Sam B." form
+  (`ThreadAccess::shortName`) and no pace fields, sorted by name. Leaders, coordinator and committee still get
+  the full `names()` shape (full display name, pace) for every group.
 - **Notifications:** `RunNotifier::matchGroup`, `nudgePickGroup` and `leaderWithdrawn`, and `RunReminderService::alertLeaders`
   return without doing anything for event-mode runs, and a new event group queues no job. A removed event group's
   `group_removed` keeps the title "Group removed" and uses the body "{event} was removed. Pick another or let us know you
@@ -1265,8 +1267,9 @@ No API changes. How the app calls the Phase 8 endpoints:
   `description` (null clears it; max 1000).
 - **Join / leave:** `PUT sessions/{id}/attendance` as for pace groups: join sends `going` + `groupId`, "Leave" sends
   `going` with no `groupId`, "Can't come" / "Can't go" sends `not_going` (D85).
-- **Names:** `GET sessions/{id}/plan` is fetched when the run page opens; `attendees` for an event group are shown
-  only while the caller is in that event (or is committee/coordinator).
+- **Names (superseded by D161, see the 2026-12-05 update below):** `GET sessions/{id}/plan` is fetched when the
+  run page opens; `attendees` for an event group were shown only while the caller was in that event (or was
+  committee/coordinator).
 
 ## Phase 9: club standards
 
@@ -1637,9 +1640,10 @@ All under `/app/clubs/{clubId}` and club-scoped.
   `POST/PATCH …/sessions` accept it. Needs migration `2026_11_26_090000_add_uses_routes_to_runs.php` (adds `uses_routes` to
   `session_series` and `sessions`, default 1), run by hand on the host.
 - `PUT …/attendance` on an `everyone` run ignores `groupId` for going/maybe and puts the member in the run's single group (created on first use).
-- `GET …/sessions/{id}/plan`: every member now gets `attendees` for each pace group and `unassigned.members` (event runs keep
-  `unassigned.members` for managers only). `displayName` is "Sam B." unless the caller leads that group, is the coordinator, or is
-  committee/admin. Each item still carries `status`, `paceUnit`, `paceFromS`, `paceToS`.
+- `GET …/sessions/{id}/plan`: every member now gets `attendees` for each pace group and `unassigned.members`. `displayName` is
+  "Sam B." unless the caller leads that group, is the coordinator, or is committee/admin. Each item still carries `status`,
+  `paceUnit`, `paceFromS`, `paceToS`. (Event groups followed the same rule as every other group from D161 on, below; before
+  that they were an exception — see "D140" above and "D161" below.)
 - `GET …/groups/{groupId}/members` → `{ items: [{ memberId, name, role }] }`, `role` is `leader|coordinator|committee|member`, leaders first,
   then by name. 403 `not_in_group` for anyone who cannot read the chat.
 
@@ -1734,3 +1738,28 @@ difference is copy — label, explainer and the editor's screen title all say "s
 the app no longer offers a pace-entry prompt on "I'm coming" for it (`showsOwnPace()`, which is `everyone` and the
 pace-group modes, not `social`). `social` joins `everyone` in `editableGroupModes` (D158), so an ad-hoc run can be
 changed to or from it after creation subject to the same no-existing-groups rule as `events`/`everyone`.
+
+## Update (2026-12-05, c): opting a run out of club-run achievements (D160)
+
+Series and session payloads gain `countsForAchievements` (bool, default true); `POST/PATCH …/series` and
+`POST/PATCH …/sessions` accept it, inherited by generated occurrences the same way `usesRoutes` (D140) is, and a
+per-occurrence change detaches it from the series. Needs migration
+`2026_12_05_090000_add_counts_for_achievements_to_runs.php` (adds `counts_for_achievements` to `session_series`
+and `sessions`, default 1), run by hand on the host. Off for things listed as runs that are not really a club
+event — parkrun tourism (`events`-mode) is the motivating case — while still letting the run work normally
+otherwise: `PUT sessions/{id}/check-in` still records "did you make it" either way, but
+`AchievementEngine::attended()` (the query every attendance-based rule — `attended_sessions`,
+`attended_sessions_year`, `led_sessions` — is built on) excludes sessions where it is false, so a check-in there
+earns no badge. Awards already earned are never taken back, same as everywhere else in the achievements system.
+
+## Update (2026-12-05, d): event-group names visible to every member (D161)
+
+`GET sessions/{id}/plan` drops the event-group exception from D77/Phase 4: an event group (`events`/`race` runs)
+now returns `attendees` to every member on exactly the same terms as a pace group — full names to leaders,
+coordinator and committee, short "Sam B." names with pace to everyone else — regardless of which event (or
+whether any event) the caller has picked themselves. `unassigned.members` on an event run is no longer withheld
+from non-managers either. No request/response shape changed, only who gets `attendees`/`unassigned.members`
+populated; `eventNames()` (the old short-names-only-no-pace helper) is removed as unused. App-side, `EventCard`'s
+"Also going" list is no longer gated on the caller being in that event or being committee, and is rendered with
+`AttendeeList` (the same per-row photo/name-left, pace-right layout a pace group's list uses) instead of a plain
+wrapped list of name chips.

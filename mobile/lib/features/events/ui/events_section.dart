@@ -188,11 +188,6 @@ class _EventsSectionState extends ConsumerState<EventsSection> {
     // the load is what fetches it; a failure just means no names (D77).
     ref.watch(planLoadProvider(session.id));
     final plan = ref.watch(sessionPlanProvider(session.id)).value;
-    final namesAnyway = canCreateLeaderless(
-      session: session,
-      myMemberId: myId,
-      isCommittee: isCommittee,
-    );
     final locations = {
       for (final l
           in ref.watch(eventLocationsProvider(session.clubId)).value ??
@@ -248,7 +243,6 @@ class _EventsSectionState extends ConsumerState<EventsSection> {
               isCommittee: isCommittee,
               open: open,
               plan: plan,
-              showNames: namesAnyway,
               location: locations[g.locationId],
             ),
         if (noEvent > 0 && groups.isNotEmpty)
@@ -275,7 +269,6 @@ class _EventsSectionState extends ConsumerState<EventsSection> {
     required bool isCommittee,
     required bool open,
     required SessionPlan? plan,
-    required bool showNames,
     EventLocation? location,
   }) {
     final mine = resp.groupId == g.id && resp.status != 'not_going';
@@ -287,14 +280,12 @@ class _EventsSectionState extends ConsumerState<EventsSection> {
           myMemberId: myId,
           isCommittee: isCommittee,
         );
-    // Names only while you are in the event (or you manage the run): a cached
-    // plan from before you left must not keep showing them.
-    final names = mine || showNames
-        ? [
-            for (final a in plan?.forGroup(g.id)?.attendees ?? <PlanAttendee>[])
-              if (a.memberId != myId) a,
-          ]
-        : <PlanAttendee>[];
+    // Everyone sees who else is going, masked to first name and last initial
+    // (D161), the same as a pace group; just not your own entry twice over.
+    final names = [
+      for (final a in plan?.forGroup(g.id)?.attendees ?? <PlanAttendee>[])
+        if (a.memberId != myId) a,
+    ];
     return EventCard(
       key: key,
       title: g.label ?? groupKindLabel(g.kind),
@@ -304,6 +295,7 @@ class _EventsSectionState extends ConsumerState<EventsSection> {
       maybe: g.maybeCount,
       isMine: mine,
       fellowAttendees: names,
+      units: units,
       place: location == null ? null : EventPlace.fromLocation(location),
       onOpenLink: (url) => unawaited(openLink(context, ref, url)),
       onJoin: open && !mine

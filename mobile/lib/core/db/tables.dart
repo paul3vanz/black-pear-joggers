@@ -155,6 +155,12 @@ class SessionSeries extends Table {
 
   /// Whether the run has set routes, so its Routes card shows (D140).
   BoolColumn get usesRoutes => boolean().withDefault(const Constant(true))();
+
+  /// Whether checking into the run counts towards club run achievements, off
+  /// for things listed as runs that are not a club event, e.g. parkrun
+  /// tourism (D160).
+  BoolColumn get countsForAchievements =>
+      boolean().withDefault(const Constant(true))();
   TextColumn get cmsSlug => text().nullable()();
 
   /// Optional banner image URL (D49).
@@ -188,6 +194,12 @@ class Sessions extends Table {
 
   /// Whether the run has set routes, so its Routes card shows (D140).
   BoolColumn get usesRoutes => boolean().withDefault(const Constant(true))();
+
+  /// Whether checking into the run counts towards club run achievements, off
+  /// for things listed as runs that are not a club event, e.g. parkrun
+  /// tourism (D160).
+  BoolColumn get countsForAchievements =>
+      boolean().withDefault(const Constant(true))();
 
   /// `scheduled` | `cancelled`.
   TextColumn get status => text().withDefault(const Constant('scheduled'))();

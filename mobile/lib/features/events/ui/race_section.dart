@@ -37,6 +37,7 @@ class RaceSection extends ConsumerWidget {
     final myId = ref.watch(myMemberIdProvider);
     final isCommittee = ref.watch(canManageRunsProvider);
     final open = isRunOpen(session, ref.watch(nowProvider));
+    final units = ref.watch(unitPrefsProvider);
     // Names come from the plan (online-only, cached): the load fetches it.
     ref.watch(planLoadProvider(session.id));
     final plan = ref.watch(sessionPlanProvider(session.id)).value;
@@ -44,13 +45,14 @@ class RaceSection extends ConsumerWidget {
     final coming = resp.status == 'going' || resp.status == 'maybe';
     // In the race group (so in its chat) rather than just "going" on the run.
     final mine = group == null ? resp.status == 'going' : _inGroup(resp, group);
-    final names = group != null && mine
-        ? [
+    // Everyone sees who else is going (D161), the same as a pace group.
+    final names = group == null
+        ? const <PlanAttendee>[]
+        : [
             for (final a
                 in plan?.forGroup(group.id)?.attendees ?? <PlanAttendee>[])
               if (a.memberId != myId) a,
-          ]
-        : <PlanAttendee>[];
+          ];
 
     void answer(String status, {String? groupId}) => unawaited(
       respondToRun(
@@ -72,6 +74,7 @@ class RaceSection extends ConsumerWidget {
           maybe: group?.maybeCount ?? summary?.maybeCount ?? 0,
           isMine: mine,
           fellowAttendees: names,
+          units: units,
           statusNote: resp.status == 'not_going' ? "You can't make it." : null,
           onJoin: open && !mine
               ? () => answer('going', groupId: group?.id)

@@ -258,6 +258,7 @@ class RunsRepository {
     String? imageUrl, // the run's own banner, overrides the series (D131)
     String? websiteUrl, // race website / entry link (D131)
     bool usesRoutes = true,
+    bool countsForAchievements = true,
     String? id,
   }) async => _upsertSession(
     clubId,
@@ -272,6 +273,7 @@ class RunsRepository {
           'durationMin': durationMin,
           'groupMode': groupMode,
           'usesRoutes': usesRoutes,
+          'countsForAchievements': countsForAchievements,
           'venueId': venueId,
           'notes': notes,
           'imageUrl': imageUrl,
@@ -299,6 +301,7 @@ class RunsRepository {
     String? imageUrl, // null clears the run's own image (D131)
     String? websiteUrl, // null clears the website link (D131)
     bool? usesRoutes, // null leaves it as it is (D140)
+    bool? countsForAchievements, // null leaves it as it is (D160)
     bool setCoordinator = false,
     String? coordinatorMemberId,
   }) async => _upsertSession(
@@ -316,6 +319,7 @@ class RunsRepository {
           'imageUrl': imageUrl,
           'websiteUrl': websiteUrl,
           'usesRoutes': ?usesRoutes,
+          'countsForAchievements': ?countsForAchievements,
           'localDate': ?localDate,
           if (setCoordinator) 'coordinatorMemberId': coordinatorMemberId,
         },
@@ -466,6 +470,7 @@ class RunsRepository {
     String? validUntil,
     required String groupMode,
     bool usesRoutes = true,
+    bool countsForAchievements = true,
     String? cmsSlug,
     String? imageUrl, // null clears the series image (D49)
   }) => {
@@ -480,6 +485,7 @@ class RunsRepository {
     'validUntil': validUntil,
     'groupMode': groupMode,
     'usesRoutes': usesRoutes,
+    'countsForAchievements': countsForAchievements,
     'cmsSlug': cmsSlug,
     'imageUrl': imageUrl,
   };
@@ -497,6 +503,7 @@ class RunsRepository {
     String? validUntil,
     required String groupMode,
     bool usesRoutes = true,
+    bool countsForAchievements = true,
     String? cmsSlug,
     String? imageUrl, // null clears the series image (D49)
     String? id,
@@ -519,6 +526,7 @@ class RunsRepository {
             validUntil: validUntil,
             groupMode: groupMode,
             usesRoutes: usesRoutes,
+            countsForAchievements: countsForAchievements,
             cmsSlug: cmsSlug,
             imageUrl: imageUrl,
           ),
@@ -541,6 +549,7 @@ class RunsRepository {
     String? validUntil,
     required String groupMode,
     bool usesRoutes = true,
+    bool countsForAchievements = true,
     String? cmsSlug,
     String? imageUrl, // null clears the series image (D49)
   }) async => _upsertSeries(
@@ -560,6 +569,7 @@ class RunsRepository {
           validUntil: validUntil,
           groupMode: groupMode,
           usesRoutes: usesRoutes,
+          countsForAchievements: countsForAchievements,
           cmsSlug: cmsSlug,
           imageUrl: imageUrl,
         ),
