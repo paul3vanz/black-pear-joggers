@@ -1651,7 +1651,7 @@ Run it on the host before deploying the API.
 ```json
 Achievement = { "id": "uuid", "code": "sessions_10", "name": "10 club runs", "description": "…",
   "category": "participation|distance|exploration|contribution", "badge": "shoe", "level": "10|null",
-  "rule": "claim|attended_sessions|attended_sessions_year|led_sessions|claims_count", "count": 10,
+  "rule": "claim|attended_sessions|attended_sessions_year|led_sessions|claims_count|profile_photo_set|profile_bio_length", "count": 10,
   "claimable": false, "repeat": "once|yearly|per_event|always", "requires": ["eventName"],
   "sortOrder": 10, "active": true, "updatedAt": "…" }
 MemberAchievement = { "id": "uuid", "achievementId": "uuid", "code": "sessions_10", "source": "app|member",
@@ -1694,6 +1694,10 @@ Stats = { "sessionsAttended": 12, "sessionsThisYear": 9, "sessionsLed": 1, "than
 - `POST …/achievements/mine/celebrated { ids: [uuid] }` → 204; ids that are not the caller's are ignored.
 - `GET …/members/{memberId}/achievements` → `{ items: [MemberAchievement without the own-only fields], stats: Stats }`; 404 for
   someone not in this club. Any linked member may read it.
+- **Profile-triggered (D155):** `profile_photo` (rule `profile_photo_set`) and `profile_bio` (rule `profile_bio_length`,
+  `count` the minimum bio length, 40 characters) are earned automatically by `PUT …/member-profile` and
+  `PUT …/member-profile/photo` (Phase 6.5a), not claimed. Unlike check-ins, neither write returns `awarded`: the profile
+  card's shape is asserted identical to its plain GET, so the award surfaces on the next achievements refresh instead.
 
 ### App behaviour
 - Drift schema v16: `check_ins`, `achievement_defs`, `my_achievements` (with `celebration_synced`), `pending_claims`,

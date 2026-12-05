@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\AppResponses;
 use App\Models\ClubMember;
 use App\Models\MemberPhoto;
 use App\Models\MemberProfile;
+use App\Services\Achievements\AchievementEngine;
 use App\Services\MemberPhotoLink;
 use App\Services\NotificationPresenter;
 use App\Services\ThreadAccess;
@@ -20,6 +21,11 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  *
  * The photo is a small JPEG kept in member_photos (so ordinary profile reads never
  * load it) and downloaded through a signed, versioned link that needs no auth header.
+ *
+ * Setting a photo or a long enough bio can earn an achievement (D155): the engine is
+ * called after saving, but (unlike check-ins) the award is not returned in the response,
+ * since this card's shape is asserted byte-for-byte against the plain GET elsewhere. It
+ * surfaces next time the app refreshes achievements (app start, resume, or that screen).
  */
 class AppMemberProfileController extends Controller
 {
@@ -91,7 +97,7 @@ class AppMemberProfileController extends Controller
      * @OA\Put(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/member-profile",
-     *   summary="Save bio, goals and goalsVisible. Omitted keys are left alone; null or empty after trim clears a text field.",
+     *   summary="Save bio, goals and goalsVisible. Omitted keys are left alone; null or empty after trim clears a text field. A long enough bio may earn an achievement (not returned here; see GET achievements/mine).",
      *   security={{"bearerAuth":{}}},
      *   @OA\RequestBody(
      *     required=true,
@@ -154,6 +160,10 @@ class AppMemberProfileController extends Controller
         $profile->updated_at = Carbon::now();
         $profile->save();
 
+        if (array_key_exists('bio', $input) && $input['bio'] !== null) {
+            app(AchievementEngine::class)->handle($club, $member, AchievementEngine::PROFILE_BIO_SAVED);
+        }
+
         return $this->cardResponse($club->id, $member->id);
     }
 
@@ -163,7 +173,7 @@ class AppMemberProfileController extends Controller
      * @OA\Put(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/member-profile/photo",
-     *   summary="Replace the caller's photo. multipart/form-data, one file field 'photo': a JPEG up to 400 KB, 64-1024 px each side. Also accepted as POST (PHP only fills its file list for POST).",
+     *   summary="Replace the caller's photo. multipart/form-data, one file field 'photo': a JPEG up to 400 KB, 64-1024 px each side. Also accepted as POST (PHP only fills its file list for POST). May earn an achievement (not returned here; see GET achievements/mine).",
      *   security={{"bearerAuth":{}}},
      *   @OA\RequestBody(
      *     required=true,
@@ -212,6 +222,8 @@ class AppMemberProfileController extends Controller
             $profile->updated_at = $now;
             $profile->save();
         });
+
+        app(AchievementEngine::class)->handle($club, $member, AchievementEngine::PROFILE_PHOTO_SET);
 
         return $this->cardResponse($club->id, $member->id);
     }

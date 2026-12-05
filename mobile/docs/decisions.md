@@ -1259,3 +1259,16 @@ the routes other leaders' groups then pick from. The app drops the matching clau
 `canManageRunsProvider`. Everything else about D130 (every member can view and open routes, a group has a route or its own
 link never both) is unchanged, and so is every other coordinator permission (adding a leaderless group, chat, attendance) —
 this reaches only the dedicated routes feature.
+
+**D155 — Achievements for a profile photo and a 40-character bio (2026-12-05).** Two new `AchievementEngine` rules,
+`profile_photo_set` (code `profile_photo`) and `profile_bio_length` (code `profile_bio`, `count` 40, the member's own
+choice of a round number rather than anything from the product brief), both category `participation`. `AppMemberProfileController`
+raises the matching trigger after a successful `PUT …/member-profile/photo` or a `PUT …/member-profile` that sets a non-null
+`bio`; clearing the bio again does not take the award back (no rule ever does, D144). Deliberately **not** threaded into
+either write's response as `awarded`, unlike check-ins and claims: `AppMemberProfileTest` asserts the card returned by a
+write is byte-identical to a plain `GET`, in several places, and retrofitting that would touch more of that test file than
+this small feature is worth. The award is still recorded immediately and reaches the member at the next achievements
+refresh (app start, resume, or opening My achievements) via the existing `watchUncelebrated`/`CelebrationHost` mechanism,
+same as it would for any other award earned while that screen is closed. Badge glyphs `camera` and `quill` are not yet
+shipped SVGs, so both draw the `participation` category's default (`shoe`) until an app release adds them — exactly the
+fallback `badgeGlyphs` documents for this reason.

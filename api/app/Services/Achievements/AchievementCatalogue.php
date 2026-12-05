@@ -50,6 +50,10 @@ class AchievementCatalogue
                 'category' => 'participation', 'badge' => 'calendar', 'level' => (string) $n, 'rule' => 'attended_sessions_year',
                 'params' => ['count' => $n], 'repeat' => 'yearly']);
         }
+        $add(['code' => 'profile_photo', 'name' => 'Say cheese', 'description' => 'Added a photo to your profile.',
+            'category' => 'participation', 'badge' => 'camera', 'rule' => 'profile_photo_set']);
+        $add(['code' => 'profile_bio', 'name' => 'Tell us about you', 'description' => 'Wrote a bio on your profile.',
+            'category' => 'participation', 'badge' => 'quill', 'rule' => 'profile_bio_length', 'params' => ['count' => 40]]);
 
         // Personal running milestones: members tell us.
         $distances = [

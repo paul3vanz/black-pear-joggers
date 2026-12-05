@@ -6,6 +6,7 @@ use App\Models\Achievement;
 use App\Models\Club;
 use App\Models\ClubMember;
 use App\Models\MemberAchievement;
+use App\Models\MemberProfile;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,8 @@ class AchievementEngine
     /** Not raised yet: kept so rules can declare them (see the class comment). */
     const GROUP_LEADERSHIP_CONFIRMED = 'group_leadership_confirmed';
     const VOLUNTEER_ACTIVITY_RECORDED = 'volunteer_activity_recorded';
+    const PROFILE_PHOTO_SET = 'profile_photo_set';
+    const PROFILE_BIO_SAVED = 'profile_bio_saved';
 
     /** rule => the triggers that can change whether it is met. */
     const RULES = [
@@ -39,6 +42,8 @@ class AchievementEngine
         'attended_sessions_year' => [self::ATTENDANCE_CONFIRMED],
         'led_sessions' => [self::ATTENDANCE_CONFIRMED, self::GROUP_LEADERSHIP_CONFIRMED],
         'claims_count' => [self::ACHIEVEMENT_SUBMITTED],
+        'profile_photo_set' => [self::PROFILE_PHOTO_SET],
+        'profile_bio_length' => [self::PROFILE_BIO_SAVED],
     ];
 
     /**
@@ -165,6 +170,18 @@ class AchievementEngine
                     ->count('award_key');
 
                 return $distinct >= $count ? MemberAchievement::KEY_ONCE : null;
+
+            case 'profile_photo_set':
+                $profile = MemberProfile::where('club_id', $club->id)->where('member_id', $member->id)->first();
+
+                return $profile && $profile->photo_version !== null ? MemberAchievement::KEY_ONCE : null;
+
+            case 'profile_bio_length':
+                $profile = MemberProfile::where('club_id', $club->id)->where('member_id', $member->id)->first();
+
+                return $profile && $profile->bio !== null && mb_strlen($profile->bio) >= $count
+                    ? MemberAchievement::KEY_ONCE
+                    : null;
         }
 
         return null;
