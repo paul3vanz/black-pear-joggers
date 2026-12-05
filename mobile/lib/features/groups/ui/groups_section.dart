@@ -131,7 +131,7 @@ class GroupsSection extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('No groups yet. Leaders can offer to lead one.'),
+                  Text(noGroupsYetText(session.groupMode)),
                   buttons,
                 ],
               ),

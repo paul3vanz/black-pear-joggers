@@ -1272,3 +1272,17 @@ refresh (app start, resume, or opening My achievements) via the existing `watchU
 same as it would for any other award earned while that screen is closed. Badge glyphs `camera` and `quill` are not yet
 shipped SVGs, so both draw the `participation` category's default (`shoe`) until an app release adds them — exactly the
 fallback `badgeGlyphs` documents for this reason.
+
+**D156 — A coached session (`single`) reads as an attendee list, not a pace-group search (2026-12-05).** A member reported
+the run page still talking about "groups" and pace-group confirmation for a run that is just one coach and everyone
+together. Pure app-side wording and layout; no server or contract change. `showsPaceGroupsNote` drops `single` (one group,
+not several, so there is no "other" group to wait for); the post-"I'm coming" prompt (`maybePromptPickGroup`) now skips
+`single` too, same as routes/events/races, since there is nothing to pick between. The empty-groups card's text is now
+mode-aware (`noGroupsYetText`): "Nobody has offered to coach this session yet." for `single`, the old generic wording
+elsewhere; "Lead a group" still shows (someone genuinely does need to volunteer to coach it), only the framing changes.
+`WhosComingSection` hides `CoverageCard` for `single` (a pace spread makes no sense for one group) and, since a coached
+session has no auto-created group the way `everyone` does (`AttendanceService::everyoneGroup`), still shows the
+unassigned bucket for people who said "I'm coming" before a coach exists — but as `_Unassigned(coached: true)`, headed
+"Who's coming" with the group list titled "Coming" rather than "Coming, no group yet" / "Waiting for a group". The
+leader/committee roster (`leader_cover_screen.dart`) is untouched: a coach genuinely not having signed up is exactly what
+that screen is for.

@@ -217,4 +217,22 @@ void main() {
     expect(find.text(_title), findsNothing);
     await finish(tester);
   });
+
+  testWidgets(
+    'a coached session is not asked either, with or without a coach (D156)',
+    (tester) async {
+      await pumpDetail(tester, groupMode: 'single', groups: [fast]);
+      await tapComing(tester);
+      expect(find.text(_title), findsNothing);
+      expect(find.textContaining('Pace groups are confirmed'), findsNothing);
+      await finish(tester);
+
+      await db.clearAll();
+      await pumpDetail(tester, groupMode: 'single', groups: const []);
+      await tapComing(tester);
+      expect(find.text(_title), findsNothing);
+      expect(find.textContaining('Pace groups are confirmed'), findsNothing);
+      await finish(tester);
+    },
+  );
 }

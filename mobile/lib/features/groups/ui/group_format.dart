@@ -136,14 +136,21 @@ String groupErrorMessage(Object error) {
   };
 }
 
-/// The note under the pace group list (paced and single runs only; routes are
-/// not pace groups). Shown while the run is still open (D50).
+/// The note under the pace group list (paced runs only: a coached session is
+/// one group, not several, so there is no "other" group to wait for). Shown
+/// while the run is still open (D50).
 const paceGroupsNote =
     "Other pace groups will be confirmed at the start of the session, so don't "
     "worry if you don't see a suitable group below.";
 
 /// Whether [mode] runs show [paceGroupsNote].
-bool showsPaceGroupsNote(String mode) => mode == 'paced' || mode == 'single';
+bool showsPaceGroupsNote(String mode) => mode == 'paced';
+
+/// The empty-groups card's message (D156): a coached session names what it is
+/// actually waiting for (a coach), rather than the generic "groups" wording.
+String noGroupsYetText(String mode) => mode == 'single'
+    ? 'Nobody has offered to coach this session yet.'
+    : 'No groups yet. Leaders can offer to lead one.';
 
 /// What a group card (and the pick-a-group sheet) shows as its heading.
 ///

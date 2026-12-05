@@ -22,8 +22,11 @@ import 'attendance_actions.dart';
 /// "Who's coming" on the session detail. Each group card shows its own people
 /// (D140), so this lists the ones with no group yet, and the committee's group
 /// coverage view. A run with no groups (`everyone`) shows its one shared list
-/// here, with the group chat. Driven by the cached plan; the fetch never blocks
-/// the screen.
+/// here, with the group chat. A coached session (`single`) shows the same
+/// unassigned list as any other mode, since it has no auto-created group to
+/// join before a coach signs up, but worded plainly and with no coverage
+/// panel: it is one group, not a spread to cover (D156). Driven by the cached
+/// plan; the fetch never blocks the screen.
 class WhosComingSection extends ConsumerWidget {
   const WhosComingSection({super.key, required this.session});
 
@@ -41,8 +44,10 @@ class WhosComingSection extends ConsumerWidget {
       myMemberId: ref.watch(myMemberIdProvider),
       isCommittee: ref.watch(canManageRunsProvider),
     );
-    // Routes, events and races have no pace spread or coverage (D79).
+    // Routes, events and races have no pace spread or coverage (D79); nor
+    // does a coached session, which is one group rather than a spread (D156).
     final routes = !usesPaceGroups(session.groupMode);
+    final coached = session.groupMode == 'single';
     final everyone = isEveryoneMode(session.groupMode);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,10 +63,15 @@ class WhosComingSection extends ConsumerWidget {
         _Status(sessionId: session.id, hasPlan: plan != null, load: load),
         if (everyone)
           _EveryoneCard(session: session, group: groups.firstOrNull),
-        if (plan != null) _Unassigned(plan: plan, units: units),
+        // Before a coach signs up there is no group to join, so people who
+        // said "I'm coming" land here; worded plainly, not as "waiting"
+        // (D156).
+        if (plan != null)
+          _Unassigned(plan: plan, units: units, coached: coached),
         // Leader coverage works from the groups alone, so it shows before the
-        // plan loads; the people part appears once names are available.
-        if (isManager && !routes)
+        // plan loads; the people part appears once names are available. A
+        // coached session is one group, not a spread to cover (D156).
+        if (isManager && !routes && !coached)
           CoverageCard(
             session: session,
             plan: plan,
@@ -194,10 +204,19 @@ class _EveryoneCard extends ConsumerWidget {
 }
 
 class _Unassigned extends StatelessWidget {
-  const _Unassigned({required this.plan, required this.units});
+  const _Unassigned({
+    required this.plan,
+    required this.units,
+    this.coached = false,
+  });
 
   final SessionPlan plan;
   final UnitPrefs units;
+
+  /// A coached session: "I'm coming" is all there is to say, so this reads
+  /// as the attendee list, not as everyone waiting for a group to be sorted
+  /// (D156).
+  final bool coached;
 
   @override
   Widget build(BuildContext context) {
@@ -211,13 +230,13 @@ class _Unassigned extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Coming, no group yet',
+              coached ? "Who's coming" : 'Coming, no group yet',
               style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             PlanBlock(
               names: u.members,
-              namesTitle: 'Waiting for a group',
+              namesTitle: coached ? 'Coming' : 'Waiting for a group',
               initiallyExpanded: true,
               units: units,
             ),

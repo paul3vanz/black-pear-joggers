@@ -203,7 +203,7 @@ void main() {
         'Other pace groups will be confirmed at the start of the session, so '
         "don't worry if you don't see a suitable group below.";
 
-    testWidgets('shows for paced and coached runs, with or without groups', (
+    testWidgets('shows for paced runs, with or without groups', (
       tester,
     ) async {
       await pumpDetail(tester, groups: [fast]);
@@ -219,14 +219,11 @@ void main() {
         findsOneWidget,
       );
       await unmount(tester);
-
-      await db.clearAll();
-      await pumpDetail(tester, groups: [fast], groupMode: 'single');
-      expect(find.text(note), findsOneWidget);
-      await unmount(tester);
     });
 
-    testWidgets('is hidden for routes runs and closed runs', (tester) async {
+    testWidgets('is hidden for routes, coached and closed runs', (
+      tester,
+    ) async {
       await pumpDetail(tester, groupMode: 'routes');
       expect(find.text(note), findsNothing);
       await unmount(tester);
@@ -235,7 +232,30 @@ void main() {
       await pumpDetail(tester, groups: [fast], status: 'cancelled');
       expect(find.text(note), findsNothing);
       await unmount(tester);
+
+      // D156: a coached session is one group, not "other pace groups".
+      await db.clearAll();
+      await pumpDetail(tester, groups: [fast], groupMode: 'single');
+      expect(find.text(note), findsNothing);
+      await unmount(tester);
     });
+
+    testWidgets(
+      'a coached session with nobody coaching names that, not "groups"',
+      (tester) async {
+        await pumpDetail(tester, groupMode: 'single');
+        expect(
+          find.text('Nobody has offered to coach this session yet.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('No groups yet. Leaders can offer to lead one.'),
+          findsNothing,
+        );
+        expect(find.text('Lead a group'), findsOneWidget);
+        await unmount(tester);
+      },
+    );
   });
 
   group('edit and delete visibility', () {

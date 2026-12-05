@@ -379,6 +379,41 @@ void main() {
     });
   });
 
+  group('coached session (D156)', () {
+    testWidgets(
+      'unassigned attendees read as "who\'s coming", not "waiting for a '
+      'group", and there is no coverage panel',
+      (tester) async {
+        final plan = planJson(
+          'a',
+          groups: [
+            groupPlanJson(
+              'g1',
+              paces: [planPaceJson(354)],
+              attendees: [attendeeJson('m1', 'Sam Runner')],
+            ),
+          ],
+          unassignedGoing: 2,
+          unassignedPaces: [planPaceJson(404)],
+          unassignedMembers: [attendeeJson('u1', 'Una Slow')],
+        );
+        await pump(
+          tester,
+          roles: ['committee'],
+          groupMode: 'single',
+          routes: {'GET $_plan': FakeResponse(200, plan)},
+        );
+        expect(find.text("Who's coming"), findsWidgets);
+        expect(find.text('Coming'), findsOneWidget);
+        expect(find.text('Una Slow'), findsOneWidget);
+        expect(find.text('Coming, no group yet'), findsNothing);
+        expect(find.textContaining('Waiting for a group'), findsNothing);
+        expect(find.text('Group coverage'), findsNothing);
+        await finish(tester);
+      },
+    );
+  });
+
   group('routes switch (D140)', () {
     testWidgets('the committee sees the Routes box by default', (tester) async {
       await pump(tester, roles: ['committee']);

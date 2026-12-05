@@ -31,8 +31,11 @@ Future<void> maybePromptPickGroup(
   WidgetRef ref,
   Session session,
 ) async {
-  // Routes, events and races are not pace groups (D79).
-  if (!usesPaceGroups(session.groupMode)) return;
+  // Routes, events and races are not pace groups (D79); a coached session is
+  // one group, not a choice of several, so there is nothing to pick (D156).
+  if (!usesPaceGroups(session.groupMode) || session.groupMode == 'single') {
+    return;
+  }
   if (!isRunOpen(session, ref.read(clockProvider)())) return;
   final groups = [
     for (final g in await ref.read(sessionGroupsProvider(session.id).future))
