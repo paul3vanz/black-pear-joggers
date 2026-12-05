@@ -283,13 +283,16 @@ class RunsRepository {
 
   /// Edits this occurrence only (detaches it from its series). [localDate] is
   /// only accepted by the server for ad-hoc runs. With [setCoordinator] the
-  /// coordinator is sent too: a member id, or null to clear it.
+  /// coordinator is sent too: a member id, or null to clear it. [groupMode]
+  /// detaches a series occurrence too, and is rejected (422) for some
+  /// changes the server won't make safe (D158): see `editableGroupModes`.
   Future<Session> updateSession(
     int clubId,
     String id, {
     required String title,
     required String startTime,
     required int? durationMin, // null = no end time (D47)
+    required String groupMode,
     String? venueId,
     String? notes,
     String? localDate,
@@ -307,6 +310,7 @@ class RunsRepository {
           'title': title,
           'startTime': startTime,
           'durationMin': durationMin,
+          'groupMode': groupMode,
           'venueId': venueId,
           'notes': notes,
           'imageUrl': imageUrl,

@@ -1300,3 +1300,28 @@ the newly created venue can be pushed into the field's display after the fact: `
 created `Venue` in a local `_justAdded` field and folds it into the dropdown's own item list if the cached `venuesProvider`
 stream hasn't caught up with the write yet by the next rebuild — otherwise the field could briefly hold a selected value
 with no matching item, which `DropdownButton` treats as an assertion failure rather than a no-op.
+
+**D158 — A run's format can change after creation, guarded by its existing groups (2026-12-05).** `groupMode` on
+`PATCH …/sessions/{id}` was validated but silently never applied (`AppSessionController::update` had no column for
+it at all). `paced`, `single`, `open` and `routes` share the same `session_groups` shape — leaders, optional pace,
+optional route — so a run can move freely between them, except into `single` with 2+ active groups (a coached
+session allows only one; the app already enforces that for a run created straight into `single`, this is the same
+rule reached from the other direction). Moving into or out of `events` or `everyone` is only allowed with **no**
+active groups, since their groups mean something structurally different (event-kind, leaderless-shared) and nothing
+converts one into the other. `race` can never change to or from, in either direction: its one event-kind group is
+created once, with the session (`AppSessionController::store`), and nothing else ever sets one up or tears it down,
+so there is no safe "existing groups" story for it at all — simpler to rule out than to build. All of this lives in
+one new `groupModeChangeError()`, called from `update()` before any field is touched, returning the same 422 shape
+other validation already uses. A series occurrence's `groupMode` now joins `title`/`startTime`/`durationMin`/`venueId`
+as a change that detaches it (`SessionGenerator::fieldsFor` regenerates `group_mode` from the series on every
+non-detached row, so skipping this would have let the next hourly run silently revert a one-off format change back).
+Series-level `groupMode` edits (`AppSeriesController`, cascading to every future occurrence) already had no such
+guard before this change and still don't: that is a materially bigger problem (checking across many generated
+sessions at once) and out of scope here — the member's report was about one run, not a series.
+App-side: `SessionEditScreen` shows `GroupModeDropdown` on an existing run too (previously creation-only), restricted
+to `editableGroupModes` (every mode but `race`) unless the run is already a race, when a plain, unpickable "Race"
+field with an explanatory `helperText` replaces it — offering `race` as a destination would always 422, and a current
+value of `race` outside its own mode list would hit the same no-matching-item assertion D157 guards against in
+`VenueDropdown`. The app does not duplicate the server's existing-groups rule client-side (unlike `PaceSpread`,
+which genuinely needs a local copy for offline display): the 422's message is specific enough to act on, and a round
+trip is the simpler, single-source-of-truth choice for something checked only on an explicit committee save.

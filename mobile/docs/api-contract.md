@@ -369,9 +369,9 @@ Lists support `?since=` as in Phase 2 (`{ items, serverTime }`, tombstones via
 - `POST /app/clubs/{clubId}/sessions` creates an **ad-hoc** run (no series):
   `{ id?, title, localDate, startTime, durationMin, venueId?, notes?, groupMode, coordinatorMemberId? }` → 201.
 - `PATCH /app/clubs/{clubId}/sessions/{id}` edits **this occurrence only**:
-  any of `title, localDate?, startTime, durationMin, venueId, notes, coordinatorMemberId`.
-  (`localDate` can only change for ad-hoc runs; a series occurrence keeps its date.)
-  Sets `isDetached = true` for a series occurrence.
+  any of `title, localDate?, startTime, durationMin, venueId, notes, coordinatorMemberId, groupMode`.
+  (`localDate` can only change for ad-hoc runs; a series occurrence keeps its date. `groupMode` is
+  constrained, see D158 below.) Sets `isDetached = true` for a series occurrence.
 - `POST …/sessions/{id}/cancel` `{ "reason": "Bank holiday" }` and
   `POST …/sessions/{id}/restore` → the updated session. Both detach it.
 - `DELETE …/sessions/{id}` → 204: ad-hoc runs only (409 `series_session` for
@@ -426,10 +426,12 @@ details are best guesses for the committee to correct in the app:
   A `venueId` that is not a live venue of this club is 422. A replayed `POST` with a known `id` returns **200** with the
   stored row and does not regenerate; an `id` that belongs to another club is 409 `conflict`.
 - **Session PATCH detaches only when needed (deviation from "Sets isDetached = true"):** `isDetached` becomes true when
-  `title`, `startTime`, `durationMin` or `venueId` actually change on a series occurrence. Editing only `notes` or
-  `coordinatorMemberId` leaves it attached, because the generator never overwrites those anyway. `cancel` and `restore`
-  always detach. `groupMode` is not editable per occurrence. `localDate` on a series occurrence that differs from its
+  `title`, `startTime`, `durationMin`, `venueId` or `groupMode` actually change on a series occurrence. Editing only
+  `notes` or `coordinatorMemberId` leaves it attached, because the generator never overwrites those anyway. `cancel`
+  and `restore` always detach. `localDate` on a series occurrence that differs from its
   date is 422 (sending the same date is fine). `coordinatorMemberId` must be a member of this club (else 422).
+  **`groupMode` on PATCH (D158):** changeable, but constrained to protect existing groups — see "Changing a run's
+  format" below.
 - **`original`** is `null` when the session is attached, has no series, or is detached but still equals the series
   (for example a cancelled run at its normal time). It is only filled when a detached session differs from the series
   in start time, venue or title.
@@ -1705,3 +1707,19 @@ Stats = { "sessionsAttended": 12, "sessionsThisYear": 9, "sessionsLed": 1, "than
   `checkIns:<clubId>` in `sync_cursors`. Refreshed with the shell (start, resume, account/club switch) and on My achievements.
 - Check-ins and claims are written locally first and re-sent by `AchievementsRepository.retryPending`; thanks and withdrawals are
   online only.
+
+## Update (2026-12-05): changing a run's format (D158)
+
+`PATCH …/sessions/{id}` accepts `groupMode` (previously ignored on update): a committee member can change a run's
+format after creation. To protect existing groups from becoming meaningless, a change is 422 on `groupMode` unless
+one of these holds:
+- `paced`, `single`, `open` and `routes` share the same group shape (leaders, optional pace, optional route), so a
+  run can move freely between any of them — except into `single` while 2 or more active groups exist (a coached
+  session allows only one).
+- Moving into or out of `events` or `everyone` is only allowed when the run currently has **no** active groups:
+  their groups mean something different (event-kind, leaderless-shared) and don't carry over.
+- `race` is permanent: a run can never change to or from it. Its single event-kind group is created once, with the
+  session, and nothing else sets one up.
+
+A series occurrence's `groupMode` now detaches it from the series (joining `title`, `startTime`, `durationMin` and
+`venueId`), since the generator otherwise overwrites it back from the series on the next run.

@@ -49,6 +49,19 @@ const adHocGroupModes = [
   'everyone',
 ];
 
+/// The modes offered when changing a run's format after creation (D158):
+/// every ad-hoc mode except `race`, which the server never allows a run to
+/// move to or from once set. A run already in `race` keeps a fixed, unpickable
+/// format instead of showing this list.
+const editableGroupModes = [
+  'paced',
+  'single',
+  'open',
+  'routes',
+  'events',
+  'everyone',
+];
+
 /// Whether the committee's target spread of paces (8:00 to 12:00/mi plus
 /// jog/walk, no big gaps, D128) applies: `paced` runs only. A `single` or `open`
 /// run has no spread to fill, so coverage just lists its groups.

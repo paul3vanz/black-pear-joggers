@@ -8,6 +8,7 @@ import '../../../core/ui/admin_only.dart';
 import '../../membership/ui/membership_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../data/runs_repository.dart';
+import '../data/session_changes.dart' show groupModeLabel;
 import '../../groups/ui/group_format.dart' show checkRouteUrl;
 import '../../groups/ui/member_picker.dart';
 import '../logic/run_modes.dart';
@@ -165,6 +166,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
               title: _title.text.trim(),
               startTime: _start!,
               durationMin: duration,
+              groupMode: _groupMode,
               venueId: _venueId,
               notes: notes,
               imageUrl: image,
@@ -250,6 +252,25 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
               if (!editing) ...[
                 GroupModeDropdown(
                   value: _groupMode,
+                  onChanged: (v) => setState(() => _groupMode = v),
+                ),
+                formGap,
+              ] else if (isRaceMode(_groupMode)) ...[
+                // A race's format is permanent (D158): nothing else ever
+                // creates or removes its one event-kind group.
+                InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'How we run',
+                    border: OutlineInputBorder(),
+                    helperText: "A race's format can't be changed.",
+                  ),
+                  child: Text(groupModeLabel('race')),
+                ),
+                formGap,
+              ] else ...[
+                GroupModeDropdown(
+                  value: _groupMode,
+                  modes: editableGroupModes,
                   onChanged: (v) => setState(() => _groupMode = v),
                 ),
                 formGap,

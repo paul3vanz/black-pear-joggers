@@ -4,6 +4,7 @@ require_once __DIR__ . '/AppApiTestCase.php';
 
 use App\Models\ClubMember;
 use App\Models\ClubSession;
+use App\Models\SessionGroup;
 use App\Models\SessionSeries;
 use App\Models\Venue;
 use App\Services\SessionGenerator;
@@ -572,6 +573,70 @@ class AppRunsTest extends AppApiTestCase
         $this->assertSame(204, $this->call_('DELETE', '/app/clubs/1/sessions/' . self::X1, 'u|committee')[0]);
         $this->assertSame(404, $this->call_('DELETE', '/app/clubs/1/sessions/' . self::V1, 'u|committee')[0]);
         $this->assertSame(403, $this->call_('DELETE', '/app/clubs/1/sessions/' . self::X1, 'u|member')[0]);
+    }
+
+    public function testChangingGroupModeConsidersExistingGroups()
+    {
+        $this->setUpClubUsers();
+        $this->call_('POST', '/app/clubs/1/sessions', 'u|committee', $this->adHocBody()); // groupMode 'open'
+        $session = ClubSession::find(self::X1);
+        $uri = '/app/clubs/1/sessions/' . $session->id;
+
+        // No groups yet: freely interchangeable.
+        [$status, $body] = $this->call_('PATCH', $uri, 'u|committee', ['groupMode' => 'paced']);
+        $this->assertSame(200, $status);
+        $this->assertSame('paced', $body['groupMode']);
+
+        $g1 = SessionGroup::create(['club_id' => 1, 'session_id' => $session->id]);
+
+        // One group: single is fine.
+        $this->assertSame(200, $this->call_('PATCH', $uri, 'u|committee', ['groupMode' => 'single'])[0]);
+
+        $g2 = SessionGroup::create(['club_id' => 1, 'session_id' => $session->id]);
+
+        // Back to open (two groups is fine there), then single is rejected with two.
+        $this->assertSame(200, $this->call_('PATCH', $uri, 'u|committee', ['groupMode' => 'open'])[0]);
+        [$status, $body] = $this->call_('PATCH', $uri, 'u|committee', ['groupMode' => 'single']);
+        $this->assertSame(422, $status);
+        $this->assertSame('open', ClubSession::find($session->id)->group_mode);
+
+        // routes shares the same group shape, so it's still interchangeable.
+        $this->assertSame(200, $this->call_('PATCH', $uri, 'u|committee', ['groupMode' => 'routes'])[0]);
+
+        // events means something different for a group: blocked while any exist.
+        [$status,] = $this->call_('PATCH', $uri, 'u|committee', ['groupMode' => 'events']);
+        $this->assertSame(422, $status);
+        $this->assertSame('routes', ClubSession::find($session->id)->group_mode);
+
+        // Remove them, and the same change is now fine.
+        $g1->delete();
+        $g2->delete();
+        [$status, $body] = $this->call_('PATCH', $uri, 'u|committee', ['groupMode' => 'events']);
+        $this->assertSame(200, $status);
+        $this->assertSame('events', $body['groupMode']);
+
+        // everyone is in the same "restricted" family as events, still fine with none.
+        $this->assertSame(200, $this->call_('PATCH', $uri, 'u|committee', ['groupMode' => 'everyone'])[0]);
+
+        // Race is permanent, whichever side of the change it's on.
+        $this->assertSame(422, $this->call_('PATCH', $uri, 'u|committee', ['groupMode' => 'race'])[0]);
+        $race = ClubSession::create([
+            'club_id' => 1, 'title' => 'A race', 'group_mode' => 'race',
+        ] + SessionGenerator::times('2026-12-25', '09:00', 60, 'Europe/London'));
+        $this->assertSame(422, $this->call_('PATCH', '/app/clubs/1/sessions/' . $race->id, 'u|committee', ['groupMode' => 'paced'])[0]);
+    }
+
+    public function testChangingGroupModeOnASeriesSessionDetachesIt()
+    {
+        $this->setUpClubUsers();
+        $this->call_('POST', '/app/clubs/1/series', 'u|committee', $this->seriesBody()); // 'paced'
+        $session = ClubSession::where('local_date', '2026-10-12')->first();
+
+        [$status, $body] = $this->call_('PATCH', '/app/clubs/1/sessions/' . $session->id, 'u|committee', ['groupMode' => 'open']);
+
+        $this->assertSame(200, $status);
+        $this->assertSame('open', $body['groupMode']);
+        $this->assertTrue($body['isDetached']);
     }
 
     public function testSeriesSessionCannotBeDeleted()

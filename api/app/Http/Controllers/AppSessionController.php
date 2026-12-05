@@ -92,6 +92,45 @@ class AppSessionController extends Controller
     }
 
     /**
+     * An error message if changing to $newMode would strand this run's
+     * existing groups (D158), else null. `paced`/`single`/`open`/`routes`
+     * share the same group shape (leaders, optional pace, optional route),
+     * so switching freely between them is always safe bar the one-group cap
+     * on `single`. `events` and `everyone` groups mean something different
+     * (event-kind, leaderless-shared), so moving into or out of either is
+     * only safe with no existing groups. `race`'s one event group is set up
+     * once at creation and never changes format.
+     */
+    private function groupModeChangeError(ClubSession $session, string $newMode): ?string
+    {
+        $oldMode = $session->group_mode;
+
+        if ($oldMode === $newMode) {
+            return null;
+        }
+
+        if ($oldMode === 'race' || $newMode === 'race') {
+            return "A run's format can't be changed to or from Race.";
+        }
+
+        $interchangeable = ['paced', 'single', 'open', 'routes'];
+
+        if (in_array($oldMode, $interchangeable, true) && in_array($newMode, $interchangeable, true)) {
+            if ($newMode === 'single' && $session->groups()->count() > 1) {
+                return 'A coached session allows only one group. Remove the extra groups first.';
+            }
+
+            return null;
+        }
+
+        if ($session->groups()->exists()) {
+            return "Remove this run's existing groups before changing its format.";
+        }
+
+        return null;
+    }
+
+    /**
      * @OA\Get(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/sessions",
@@ -257,14 +296,14 @@ class AppSessionController extends Controller
      * @OA\Patch(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/sessions/{id}",
-     *   summary="Edit one run (committee/admin). Changing title, time, duration or venue of a series occurrence detaches it from the series. durationMin null clears the end time; leaving it out keeps it.",
+     *   summary="Edit one run (committee/admin). Changing title, time, duration, venue or groupMode of a series occurrence detaches it from the series. durationMin null clears the end time; leaving it out keeps it. groupMode (D158) can change freely among paced/single/open/routes (single rejects a 2nd group); changing to/from events or everyone needs no existing groups first; race is permanent.",
      *   security={{"bearerAuth":{}}},
      *   @OA\Parameter(name="clubId", in="path", required=true, @OA\Schema(type="integer")),
      *   @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *   @OA\Response(response=200, description="The updated session"),
      *   @OA\Response(response=403, description="Not a committee member or admin"),
      *   @OA\Response(response=404, description="No such session"),
-     *   @OA\Response(response=422, description="Validation error (incl. localDate on a series occurrence)"),
+     *   @OA\Response(response=422, description="Validation error (incl. localDate on a series occurrence, or a groupMode change this run's existing groups block, D158)"),
      * )
      */
     public function update(Request $request, $clubId, $id)
@@ -297,10 +336,15 @@ class AppSessionController extends Controller
             return $bad;
         }
 
-        $before = [$session->title, $session->venue_id, $session->local_start_time, $this->durationOf($session)];
+        if ($request->has('groupMode')
+            && ($error = $this->groupModeChangeError($session, $request->input('groupMode'))) !== null) {
+            return $this->invalid('groupMode', $error);
+        }
+
+        $before = [$session->title, $session->venue_id, $session->local_start_time, $this->durationOf($session), $session->group_mode];
         $movedFrom = ['starts_at' => $session->starts_at->copy(), 'venue_id' => $session->venue_id];
 
-        foreach (['title' => 'title', 'venueId' => 'venue_id', 'notes' => 'notes', 'coordinatorMemberId' => 'coordinator_member_id', 'imageUrl' => 'image_url', 'websiteUrl' => 'website_url', 'usesRoutes' => 'uses_routes'] as $key => $column) {
+        foreach (['title' => 'title', 'venueId' => 'venue_id', 'notes' => 'notes', 'coordinatorMemberId' => 'coordinator_member_id', 'imageUrl' => 'image_url', 'websiteUrl' => 'website_url', 'usesRoutes' => 'uses_routes', 'groupMode' => 'group_mode'] as $key => $column) {
             if ($request->has($key)) {
                 $session->{$column} = in_array($key, ['imageUrl', 'websiteUrl'], true)
                     ? $this->cleanUrl($request->input($key))
@@ -318,7 +362,7 @@ class AppSessionController extends Controller
             $club->timezone ?: 'Europe/London'
         ));
 
-        $after = [$session->title, $session->venue_id, $session->local_start_time, $this->durationOf($session)];
+        $after = [$session->title, $session->venue_id, $session->local_start_time, $this->durationOf($session), $session->group_mode];
 
         // Notes and coordinator are never overwritten by the generator, so only a
         // change to something the series controls needs to detach the row.
