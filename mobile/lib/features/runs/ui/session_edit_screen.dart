@@ -186,13 +186,22 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
     }
   }
 
+  // A social event (D159) isn't a run, so the title says so, live as the
+  // format is picked (new) or already set (editing).
+  String get _screenTitle {
+    if (_existing == null) {
+      return isSocialMode(_groupMode) ? 'Add social event' : 'Add ad-hoc run';
+    }
+    return isSocialMode(_groupMode) ? 'Edit social event' : 'Edit run';
+  }
+
   @override
   Widget build(BuildContext context) {
     final clubId = ref.watch(activeClubIdProvider);
     final editing = _existing != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(editing ? 'Edit run' : 'Add ad-hoc run'),
+        title: Text(_screenTitle),
         actions: [saveAction(saving: _saving, onPressed: _save)],
       ),
       body: SafeArea(

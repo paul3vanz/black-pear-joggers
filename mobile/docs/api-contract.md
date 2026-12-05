@@ -1723,3 +1723,14 @@ one of these holds:
 
 A series occurrence's `groupMode` now detaches it from the series (joining `title`, `startTime`, `durationMin` and
 `venueId`), since the generator otherwise overwrites it back from the series on the next run.
+
+## Update (2026-12-05, b): non-running social events (D159)
+
+`groupMode` gains `social`: a one-off get-together with nothing to run (a chip night, the Christmas party), for ad-hoc
+runs only — `POST/PATCH …/series` 422s on `groupMode` ("Social events are one-off, not a weekly series.") the same
+way it already does for `race`. Server-side it's the same mechanism as `everyone` (`ClubSession::isEveryoneMode()`
+now covers both): one shared, leaderless group created on first attendance, no pace, no leader prompts. The only
+difference is copy — label, explainer and the editor's screen title all say "social event", never "run" — and that
+the app no longer offers a pace-entry prompt on "I'm coming" for it (`showsOwnPace()`, which is `everyone` and the
+pace-group modes, not `social`). `social` joins `everyone` in `editableGroupModes` (D158), so an ad-hoc run can be
+changed to or from it after creation subject to the same no-existing-groups rule as `events`/`everyone`.

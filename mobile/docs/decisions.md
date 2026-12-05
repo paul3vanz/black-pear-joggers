@@ -1325,3 +1325,26 @@ value of `race` outside its own mode list would hit the same no-matching-item as
 `VenueDropdown`. The app does not duplicate the server's existing-groups rule client-side (unlike `PaceSpread`,
 which genuinely needs a local copy for offline display): the 422's message is specific enough to act on, and a round
 trip is the simpler, single-source-of-truth choice for something checked only on an explicit committee save.
+
+**D159 — A `social` groupMode for one-off, non-running get-togethers (2026-12-05).** A member reported that adding a
+chip night or the Christmas party as an ad-hoc run was odd: the editor let you pick parkruns as its groups, and
+every piece of copy around it ("you're going", pace prompts, "Lead a group") talks about running. Rather than a new
+entity, `social` is added as a thin `groupMode` variant that reuses the existing `everyone` mechanism end to end:
+server-side `ClubSession::isEveryoneMode()` now returns true for `social` too, so `AttendanceService::everyoneGroup()`
+creates the same one shared, leaderless group on first attendance, with no other code path to update (confirmed by
+grepping every literal `'everyone'` reference across `api/app/` and `mobile/lib/`). Like `race`, it's ad-hoc only:
+`AppSeriesController::checkMode` rejects it on a series with its own message ("Social events are one-off, not a
+weekly series"), since a chip night does not repeat weekly. On the app side `run_modes.dart` gets `isSocialMode()`
+and folds it into `isEveryoneMode()`, which flows automatically into every place that already branches on
+"everyone mode" (`GroupModeDropdown`'s lists, `session_detail_screen.dart`'s routes-card/no-groups-section branch,
+`SessionEditScreen`'s format picker). What doesn't follow automatically, and needed its own fix, is anywhere that
+assumed "everyone mode" still means running: `RespondCard`'s `showPace` was `usesPaceGroups || isEveryoneMode`,
+which would have shown a pace-entry prompt on a chip night RSVP; it now reads the new `showsOwnPace()`, which keeps
+`everyone` (still a run, just without formal groups) but drops `social`. The edit/add screen's title also now reads
+"Add/Edit social event" instead of "Add/Edit ad-hoc run"/"Edit run" while `_groupMode` is `social`, computed live off
+the dropdown so switching format updates it before save. Labels and explainer text are the other half of "copy not
+mentioning a run": `groupModeLabel('social')` is "Social event (not a run)", and its explainer spells out that it's
+not a run, has one shared list and chat, and an optional coordinator (the existing `coordinatorName` field, already
+on every run, needed no change). The "Has set routes" switch is left showing for `social`, same as `everyone`:
+unlike `events`/`race` its stored value has a genuine effect (the routes card under "Who's coming"), so hiding it
+would remove real functionality a committee member might still want for a venue-based social.

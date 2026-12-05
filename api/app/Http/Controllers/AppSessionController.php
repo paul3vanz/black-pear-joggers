@@ -212,7 +212,7 @@ class AppSessionController extends Controller
      *       @OA\Property(property="durationMin", type="integer", minimum=15, maximum=600, nullable=true, description="Optional. Omit or null = no end time (the run still counts as ending after 3 hours). On PATCH, null clears it."),
      *       @OA\Property(property="venueId", type="string", format="uuid", nullable=true),
      *       @OA\Property(property="notes", type="string", nullable=true),
-     *       @OA\Property(property="groupMode", type="string", enum={"paced","single","open","routes","events","race"}),
+     *       @OA\Property(property="groupMode", type="string", enum={"paced","single","open","routes","events","race","everyone","social"}, description="social (D159) is a one-off, not-a-run get-together: same mechanism as everyone, different copy"),
      *       @OA\Property(property="coordinatorMemberId", type="string", format="uuid", nullable=true),
      *       @OA\Property(property="imageUrl", type="string", nullable=true, description="http(s) banner for this run; overrides the series image (ad-hoc runs have no series). On PATCH, null clears it."),
      *       @OA\Property(property="websiteUrl", type="string", nullable=true, description="http(s) race website / entry link (shown for races). On PATCH, null clears it."),

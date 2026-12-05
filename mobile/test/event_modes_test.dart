@@ -69,6 +69,31 @@ void main() {
     });
   });
 
+  group('social event (D159)', () {
+    test('is the everyone mechanism, but not a pace-group or event mode', () {
+      expect(isSocialMode('social'), isTrue);
+      expect(isSocialMode('everyone'), isFalse);
+      expect(isEveryoneMode('social'), isTrue);
+      expect(usesPaceGroups('social'), isFalse);
+      expect(isEventLikeMode('social'), isFalse);
+    });
+
+    test('only a run, including everyone, asks for a pace', () {
+      expect(showsOwnPace('paced'), isTrue);
+      expect(showsOwnPace('everyone'), isTrue);
+      expect(showsOwnPace('social'), isFalse);
+      expect(showsOwnPace('routes'), isFalse);
+    });
+
+    test('ad-hoc only, with its own label and explainer', () {
+      expect(seriesGroupModes, isNot(contains('social')));
+      expect(adHocGroupModes, contains('social'));
+      expect(editableGroupModes, contains('social'));
+      expect(groupModeLabel('social'), 'Social event (not a run)');
+      expect(groupModeExplainer('social'), contains('Not a run'));
+    });
+  });
+
   group('roster guard', () {
     Session s(String id, String mode) => Session(
       id: id,
@@ -326,6 +351,55 @@ void main() {
       expect(find.text('Race'), findsOneWidget);
       await unmount(tester);
     });
+
+    testWidgets('ad-hoc editor offers a social event (D159)', (tester) async {
+      await pumpEditor(tester, const SessionEditScreen());
+      await openModes(tester);
+      expect(find.text('Social event (not a run)'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('series editor does not offer a social event (D159)', (
+      tester,
+    ) async {
+      await pumpEditor(tester, const SeriesEditScreen());
+      await openModes(tester);
+      expect(find.text('Social event (not a run)'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets(
+      'saving an ad-hoc social event sends groupMode social, titled for it',
+      (tester) async {
+        await pumpEditor(
+          tester,
+          const SessionEditScreen(),
+          routes: {
+            'POST /app/clubs/1/sessions': FakeResponse(
+              201,
+              sessionJson(
+                'x',
+                localDate: '2026-11-01',
+                seriesId: null,
+                venueId: null,
+                groupMode: 'social',
+              ),
+            ),
+          },
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Title'),
+          'Christmas party',
+        );
+        await openModes(tester);
+        await tester.tap(find.text('Social event (not a run)').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Add social event'), findsOneWidget);
+        await save(tester);
+        expect(lastBody('POST')['groupMode'], 'social');
+        await unmount(tester);
+      },
+    );
 
     testWidgets('saving an ad-hoc race sends groupMode race and no venue', (
       tester,

@@ -446,12 +446,12 @@ Decisions D143-D148. Contract: "Achievements, check-ins and thanks" in [api-cont
 
 ## Tweaks (2026-12-05): member-reported fixes batch
 
-Decisions D153-D158. Contract and fixture unchanged except where noted.
+Decisions D153-D159. Contract and fixture unchanged except where noted.
 - [x] Attendee list: an attendee's pace shows only in the viewer's own unit, no bracketed original
 - [x] Achievements: awards for setting a profile photo and for a 40-character bio (D155)
   - [ ] Host: re-run `php artisan app:seed-achievements {clubId}` per club so the two new catalogue rows exist
   - [ ] App release: SVG badge glyphs for `camera` and `quill` (both draw `participation`'s default `shoe` until then)
-- [ ] Non-running social events (optional coordinator, no "run" wording), separate from picking parkruns as ad-hoc groups
+- [x] Non-running social events (optional coordinator, no "run" wording), separate from picking parkruns as ad-hoc groups (D159)
 - [ ] Message reactions (thumbs-up) and @ mentions (not crucial)
 - [x] Inbox: run-reminder titles show the day/date instead of stale "Today"/"Tomorrow"; members can dismiss an inbox row
 - [x] Coverage gap tolerance widened from 30 s to 45 s/mi (D153); fixture and app-only display tests recomputed

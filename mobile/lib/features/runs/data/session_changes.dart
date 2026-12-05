@@ -76,6 +76,10 @@ String groupModeExplainer(String mode) => switch (mode) {
   'everyone' =>
     'No set groups or leaders: people run at their own pace, and whoever is '
         'coming joins one list and chat (e.g. track night).',
+  'social' =>
+    'Not a run: a social get-together, such as a chip night or the '
+        'Christmas party. Whoever is coming joins one list and chat, with '
+        'an optional coordinator.',
   _ => '',
 };
 
@@ -88,5 +92,6 @@ String groupModeLabel(String mode) => switch (mode) {
   'events' => 'Events (e.g. parkrun)',
   'race' => 'Race',
   'everyone' => 'No set groups or leaders',
+  'social' => 'Social event (not a run)',
   _ => mode,
 };

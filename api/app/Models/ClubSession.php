@@ -90,10 +90,15 @@ final class ClubSession extends Model
         return in_array($this->group_mode, SessionSeries::EVENT_MODES, true);
     }
 
-    /** True for `everyone` runs: no leaders or pace groups, everybody going is in one shared group. */
+    /**
+     * True for `everyone` and `social` runs: no leaders or pace groups,
+     * everybody going is in one shared group. `social` (D159) is the same
+     * mechanism with different copy, for a one-off that isn't a run at all
+     * (a chip night, the Christmas party).
+     */
     public function isEveryoneMode(): bool
     {
-        return $this->group_mode === 'everyone';
+        return in_array($this->group_mode, ['everyone', 'social'], true);
     }
 
     public function isCancelled(): bool

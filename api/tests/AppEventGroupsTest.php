@@ -60,7 +60,7 @@ class AppEventGroupsTest extends AppGroupsBase
 
     public function testTheModeListsGainEventsAndRace()
     {
-        $this->assertSame(['paced', 'single', 'open', 'routes', 'events', 'race', 'everyone'], SessionSeries::GROUP_MODES);
+        $this->assertSame(['paced', 'single', 'open', 'routes', 'events', 'race', 'everyone', 'social'], SessionSeries::GROUP_MODES);
         $this->assertContains('event', SessionGroup::KINDS);
     }
 

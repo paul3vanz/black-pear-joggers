@@ -45,6 +45,24 @@ class AppEveryoneRunTest extends AppGroupsBase
         $this->assertSame(403, $status);
     }
 
+    public function testSocialIsTheSameSharedGroupMechanismAsEveryoneButAdHocOnly()
+    {
+        $s = $this->session(['group_mode' => 'social']);
+
+        [, $a] = $this->api('PUT', "/sessions/{$s->id}/attendance", 'plain', ['status' => 'going']);
+        [, $b] = $this->api('PUT', "/sessions/{$s->id}/attendance", 'leaderA', ['status' => 'maybe']);
+
+        $this->assertNotNull($a['groupId']);
+        $this->assertSame($a['groupId'], $b['groupId']);
+        $this->assertSame(1, SessionGroup::where('session_id', $s->id)->count());
+
+        [$status, $body] = $this->api('POST', '/series', 'committee', [
+            'title' => 'Chip night', 'weekday' => 5, 'startTime' => '19:00', 'groupMode' => 'social',
+        ]);
+        $this->assertSame(422, $status);
+        $this->assertArrayHasKey('groupMode', $body['errors']);
+    }
+
     public function testUsesRoutesDefaultsToTrueAndCanBeSwitchedOffOnASeries()
     {
         [$status, $series] = $this->api('POST', '/series', 'admin', [

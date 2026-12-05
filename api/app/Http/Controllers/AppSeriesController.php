@@ -60,14 +60,18 @@ class AppSeriesController extends Controller
         return $key === 'imageUrl' && $value === '' ? null : $value;
     }
 
-    /** A race is a single event, so it cannot repeat weekly. */
+    /** A race or a social event is one-off, so neither can repeat weekly. */
     private function checkMode(Request $request)
     {
-        if ($request->input('groupMode') === 'race') {
+        $mode = $request->input('groupMode');
+
+        if ($mode === 'race' || $mode === 'social') {
+            $message = $mode === 'race' ? 'Races are one-off runs.' : 'Social events are one-off, not a weekly series.';
+
             return response()->json([
                 'error' => 'validation_failed',
-                'message' => 'Races are one-off runs.',
-                'errors' => ['groupMode' => ['Races are one-off runs.']],
+                'message' => $message,
+                'errors' => ['groupMode' => [$message]],
             ], 422);
         }
 
@@ -141,7 +145,7 @@ class AppSeriesController extends Controller
      *       @OA\Property(property="intervalWeeks", type="integer", minimum=1, maximum=8),
      *       @OA\Property(property="validFrom", type="string", format="date"),
      *       @OA\Property(property="validUntil", type="string", format="date", nullable=true),
-     *       @OA\Property(property="groupMode", type="string", enum={"paced","single","open","routes","events","race"}),
+     *       @OA\Property(property="groupMode", type="string", enum={"paced","single","open","routes","events","everyone"}, description="race and social are ad-hoc only, rejected here"),
      *       @OA\Property(property="cmsSlug", type="string", nullable=true),
      *       @OA\Property(property="imageUrl", type="string", nullable=true, maxLength=500, description="http(s) URL of the picture shown above each run, null clears it"),
      *     )

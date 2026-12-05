@@ -135,11 +135,9 @@ class _Body extends ConsumerWidget {
               runClosedReason(session, ref.watch(nowProvider)) != null)
             RespondCard(
               session: session,
-              // No pace override on routes (shown with the routes), events or
-              // races.
-              showPace:
-                  usesPaceGroups(session.groupMode) ||
-                  isEveryoneMode(session.groupMode),
+              // No pace override on routes (shown with the routes), events,
+              // races or a social event (D159): nothing to run there.
+              showPace: showsOwnPace(session.groupMode),
             ),
           // "Did you make it?" (D143): from the start of the run for a week.
           CheckInCard(session: session),

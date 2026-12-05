@@ -16,7 +16,7 @@ final class SessionSeries extends Model
 
     protected $table = 'session_series';
 
-    const GROUP_MODES = ['paced', 'single', 'open', 'routes', 'events', 'race', 'everyone'];
+    const GROUP_MODES = ['paced', 'single', 'open', 'routes', 'events', 'race', 'everyone', 'social'];
 
     /** Modes whose groups are events people choose between (no pace, no leaders). */
     const EVENT_MODES = ['events', 'race'];
