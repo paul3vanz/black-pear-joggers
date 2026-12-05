@@ -89,14 +89,14 @@ class AppSessionRouteController extends Controller
 
     private function notAllowed()
     {
-        return $this->forbidden('Only the committee or the run coordinator can set the routes of a run.');
+        return $this->forbidden('Only the committee or an admin can set the routes of a run.');
     }
 
     /**
      * @OA\Post(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/sessions/{sessionId}/routes",
-     *   summary="Add a route to a run (committee, admin or the run's coordinator). label and an http(s) url are required; distanceValue (0.1-200) needs distanceUnit. Idempotent on id. Groups of the run may then pick it with routeId.",
+     *   summary="Add a route to a run (committee or admin only; the run's coordinator cannot). label and an http(s) url are required; distanceValue (0.1-200) needs distanceUnit. Idempotent on id. Groups of the run may then pick it with routeId.",
      *   security={{"bearerAuth":{}}},
      *   @OA\Response(response=201, description="The route (200 on a replayed id)"),
      *   @OA\Response(response=403, description="Not allowed"),
@@ -137,7 +137,7 @@ class AppSessionRouteController extends Controller
             return $this->respond($existing, 200);
         }
 
-        if (!$this->isManagerOrCoordinator($member, $session)) {
+        if (!$this->isManager($member)) {
             return $this->notAllowed();
         }
 
@@ -170,7 +170,7 @@ class AppSessionRouteController extends Controller
      * @OA\Patch(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/routes/{id}",
-     *   summary="Edit a route of a run (committee, admin or the run's coordinator). distance fields sent as null are cleared; label and url cannot be empty. Groups that picked it follow the change.",
+     *   summary="Edit a route of a run (committee or admin only). distance fields sent as null are cleared; label and url cannot be empty. Groups that picked it follow the change.",
      *   security={{"bearerAuth":{}}},
      *   @OA\Response(response=200, description="The route"),
      *   @OA\Response(response=403, description="Not allowed"),
@@ -189,7 +189,7 @@ class AppSessionRouteController extends Controller
             return $this->notFound('No such route.');
         }
 
-        if (!$this->isManagerOrCoordinator($member, $route->session)) {
+        if (!$this->isManager($member)) {
             return $this->notAllowed();
         }
 
@@ -224,7 +224,7 @@ class AppSessionRouteController extends Controller
      * @OA\Delete(
      *   tags={"App"},
      *   path="/app/clubs/{clubId}/routes/{id}",
-     *   summary="Delete a route of a run (committee, admin or the run's coordinator). Groups that picked it end up with no route. 204, also when already deleted.",
+     *   summary="Delete a route of a run (committee or admin only). Groups that picked it end up with no route. 204, also when already deleted.",
      *   security={{"bearerAuth":{}}},
      *   @OA\Response(response=204, description="Deleted"),
      *   @OA\Response(response=403, description="Not allowed"),
@@ -242,7 +242,7 @@ class AppSessionRouteController extends Controller
             return $this->notFound('No such route.');
         }
 
-        if (!$this->isManagerOrCoordinator($member, $route->session)) {
+        if (!$this->isManager($member)) {
             return $this->notAllowed();
         }
 

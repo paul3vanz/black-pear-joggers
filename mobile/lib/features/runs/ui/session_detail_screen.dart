@@ -244,19 +244,14 @@ class _Body extends ConsumerWidget {
   }
 
   /// The Routes card for a run with no groups, when its routes are switched on.
-  Widget _everyoneRoutes(WidgetRef ref) {
-    final myId = ref.watch(myMemberIdProvider);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: RoutesCard(
-        session: session,
-        canManage:
-            ref.watch(canManageRunsProvider) ||
-            (myId != null && session.coordinatorMemberId == myId),
-        open: isRunOpen(session, ref.watch(nowProvider)),
-      ),
-    );
-  }
+  Widget _everyoneRoutes(WidgetRef ref) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: RoutesCard(
+      session: session,
+      canManage: ref.watch(canManageRunsProvider),
+      open: isRunOpen(session, ref.watch(nowProvider)),
+    ),
+  );
 
   /// Pull-to-refresh: the sessions feed (offline is fine) and the plan.
   Future<void> _refresh(WidgetRef ref, int clubId) async {

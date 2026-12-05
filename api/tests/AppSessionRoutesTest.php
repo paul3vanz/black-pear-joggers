@@ -17,17 +17,18 @@ class AppSessionRoutesTest extends AppGroupsBase
         ]);
     }
 
-    public function testManagersAndTheCoordinatorAddRoutesOthersCannot()
+    public function testOnlyManagersAddRoutesNotEvenTheCoordinator()
     {
         $s = $this->session();
 
-        foreach (['plain', 'leaderA', 'leaderB'] as $sub) {
+        // D154: the coordinator used to be allowed too; now only committee/admin.
+        foreach (['plain', 'leaderA', 'leaderB', 'coord'] as $sub) {
             [$status, $body] = $this->route($sub, $s);
             $this->assertSame(403, $status, $sub);
             $this->assertSame('forbidden', $body['error']);
         }
 
-        foreach (['coord', 'committee', 'admin'] as $i => $sub) {
+        foreach (['committee', 'admin'] as $i => $sub) {
             [$status, $body] = $this->route($sub, $s, ['label' => "By $sub"]);
             $this->assertSame(201, $status, $sub);
             $this->assertSame($i, $body['sortOrder']);
@@ -35,7 +36,7 @@ class AppSessionRoutesTest extends AppGroupsBase
             $this->assertSame(16093, $body['distanceM']);
         }
 
-        $this->assertSame(3, SessionRoute::where('session_id', $s->id)->count());
+        $this->assertSame(2, SessionRoute::where('session_id', $s->id)->count());
     }
 
     public function testRoutesComeWithTheRunInOrderAndAreIdempotentOnId()
@@ -71,17 +72,22 @@ class AppSessionRoutesTest extends AppGroupsBase
         $s = $this->session();
         [, $r] = $this->route('committee', $s);
 
-        [$status, $body] = $this->api('PATCH', "/routes/{$r['id']}", 'plain', ['label' => 'Nope']);
-        $this->assertSame(403, $status);
+        foreach (['plain', 'coord'] as $sub) {
+            [$status] = $this->api('PATCH', "/routes/{$r['id']}", $sub, ['label' => 'Nope']);
+            $this->assertSame(403, $status, $sub);
+        }
 
-        [$status, $body] = $this->api('PATCH', "/routes/{$r['id']}", 'coord', ['label' => 'Ten', 'distanceValue' => null, 'distanceUnit' => null]);
+        [$status, $body] = $this->api('PATCH', "/routes/{$r['id']}", 'committee', ['label' => 'Ten', 'distanceValue' => null, 'distanceUnit' => null]);
         $this->assertSame(200, $status);
         $this->assertSame('Ten', $body['label']);
         $this->assertNull($body['distanceValue']);
 
         [$status] = $this->api('DELETE', "/routes/{$r['id']}", 'coord');
+        $this->assertSame(403, $status);
+
+        [$status] = $this->api('DELETE', "/routes/{$r['id']}", 'admin');
         $this->assertSame(204, $status);
-        [$status] = $this->api('DELETE', "/routes/{$r['id']}", 'coord');
+        [$status] = $this->api('DELETE', "/routes/{$r['id']}", 'admin');
         $this->assertSame(204, $status);
 
         [, $run] = $this->api('GET', '/sessions?from=2026-10-12&to=2026-10-12', 'plain');

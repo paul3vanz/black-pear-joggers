@@ -1250,3 +1250,12 @@ own comment and is now called out in the PHP docblock too. The faster/slower ope
 12:00∓45=11:15). Both sides' shared fixture (`api/tests/fixtures/spread_target_cases.json`) was regenerated case by case, and
 the app's own hardcoded "what the screens read" tests (`spread_target_test.dart`) were recomputed by hand against the new
 constants, since they exercise a separate round-to-nearest-15-seconds display path the fixture doesn't cover.
+
+**D154 — Run routes (D130) are committee/admin only, not the coordinator (2026-12-05).** Adding, editing and deleting a
+run's routes (`AppSessionRouteController`) now checks `isManager()` instead of `isManagerOrCoordinator()`: a flagged review
+of who can write what found no reason a coordinator, who is often just that week's nominated leader, should be able to set
+the routes other leaders' groups then pick from. The app drops the matching clause in `_everyoneRoutes`
+(`session_detail_screen.dart`), so `RoutesCard`'s "Add a route" and its per-route edit/delete menu now show only for
+`canManageRunsProvider`. Everything else about D130 (every member can view and open routes, a group has a route or its own
+link never both) is unchanged, and so is every other coordinator permission (adding a leaderless group, chat, attendance) —
+this reaches only the dedicated routes feature.

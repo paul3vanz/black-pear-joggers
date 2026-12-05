@@ -541,8 +541,9 @@ Routes set for a run (e.g. a 10 and a 14 mile route for a long run). They ride i
 (live ones, in `sortOrder`), where `Route = { id, sessionId, label, url, distanceValue?, distanceUnit?, distanceM?,
 sortOrder, updatedAt, deletedAt }`. Every member sees them, going or not.
 - `POST …/sessions/{sessionId}/routes` → 201 with the Route (200 on a replayed `id`). Body `{ id?, label, url, distanceValue?,
-  distanceUnit? }`. Committee, admin or the run's coordinator only (403). `label` max 80 and required, `url` max 500, `http(s)`
-  only; `distanceValue` is 0.1-200 and needs `distanceUnit` (422). 409 `session_cancelled` / `session_past`.
+  distanceUnit? }`. Committee or admin only (403; D154 took away the run's coordinator's access, which D130 had given it).
+  `label` max 80 and required, `url` max 500, `http(s)` only; `distanceValue` is 0.1-200 and needs `distanceUnit` (422). 409
+  `session_cancelled` / `session_past`.
 - `PATCH …/routes/{id}` → the Route (same fields, same permissions; groups that picked it follow the change).
 - `DELETE …/routes/{id}` → 204 (also when already deleted). Groups that picked it end up with no route.
 Every change touches the session, so `?since=` delivers it.

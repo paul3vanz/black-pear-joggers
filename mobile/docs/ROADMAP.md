@@ -453,7 +453,7 @@ Decision D153. Contract and fixture unchanged except where noted.
 - [ ] Message reactions (thumbs-up) and @ mentions (not crucial)
 - [x] Inbox: run-reminder titles show the day/date instead of stale "Today"/"Tomorrow"; members can dismiss an inbox row
 - [x] Coverage gap tolerance widened from 30 s to 45 s/mi (D153); fixture and app-only display tests recomputed
-- [ ] Route-adding restricted to committee/admin
+- [x] Route-adding restricted to committee/admin (D154: the run's coordinator could before)
 - [ ] Ad-hoc location: set a location directly on an event, no detour through Manage locations
 - [ ] Change a run's group/pace format after creation, with a check for existing groups
 - [ ] Coached session format: no "No groups yet"/coverage panel, no pace-groups-added prompt on "I'm coming"

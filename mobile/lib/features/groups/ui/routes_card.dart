@@ -14,10 +14,10 @@ import 'group_format.dart';
 import 'groups_providers.dart';
 
 /// The routes set for a run (D130), e.g. a 10 and a 14 mile route for a long
-/// run. Every member can open them, going or not, so they can look ahead; the
-/// committee and the run's coordinator add, edit and delete them. Groups pick
-/// one in the group editor. Hidden when there are none and the caller cannot
-/// add any.
+/// run. Every member can open them, going or not, so they can look ahead; only
+/// the committee or an admin add, edit and delete them (D154: the run's
+/// coordinator used to as well). Groups pick one in the group editor. Hidden
+/// when there are none and the caller cannot add any.
 class RoutesCard extends ConsumerWidget {
   const RoutesCard({
     super.key,
@@ -28,7 +28,7 @@ class RoutesCard extends ConsumerWidget {
 
   final Session session;
 
-  /// The caller is the committee, an admin or this run's coordinator.
+  /// The caller is the committee or an admin.
   final bool canManage;
 
   /// The run is neither cancelled nor finished (the server refuses edits after).
