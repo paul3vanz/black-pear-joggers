@@ -446,7 +446,7 @@ Decisions D143-D148. Contract: "Achievements, check-ins and thanks" in [api-cont
 
 ## Tweaks (2026-12-05): member-reported fixes batch
 
-Decisions D153-D156. Contract and fixture unchanged except where noted.
+Decisions D153-D157. Contract and fixture unchanged except where noted.
 - [x] Attendee list: an attendee's pace shows only in the viewer's own unit, no bracketed original
 - [x] Achievements: awards for setting a profile photo and for a 40-character bio (D155)
   - [ ] Host: re-run `php artisan app:seed-achievements {clubId}` per club so the two new catalogue rows exist
@@ -456,7 +456,7 @@ Decisions D153-D156. Contract and fixture unchanged except where noted.
 - [x] Inbox: run-reminder titles show the day/date instead of stale "Today"/"Tomorrow"; members can dismiss an inbox row
 - [x] Coverage gap tolerance widened from 30 s to 45 s/mi (D153); fixture and app-only display tests recomputed
 - [x] Route-adding restricted to committee/admin (D154: the run's coordinator could before)
-- [ ] Ad-hoc location: set a location directly on an event, no detour through Manage locations
+- [x] Ad-hoc location: "+ Add new location" inline on the run/series editor's venue dropdown (D157)
 - [ ] Change a run's group/pace format after creation, with a check for existing groups
 - [x] Coached session format: no "No groups yet"/coverage panel, no pace-groups-added prompt on "I'm coming" (D156)
 

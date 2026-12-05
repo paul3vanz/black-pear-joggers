@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,7 @@ import '../data/session_changes.dart';
 import '../logic/run_modes.dart';
 import 'run_format.dart';
 import 'runs_providers.dart';
+import 'session_actions.dart';
 
 /// A tap-to-pick time field holding an `HH:mm` string (club-local time, no
 /// time zone conversion).
@@ -120,8 +123,16 @@ class DateField extends FormField<String> {
        );
 }
 
-/// Venue dropdown over the cached venues, with a "No venue" choice.
-class VenueDropdown extends ConsumerWidget {
+/// The sentinel item value for "+ Add new location" in [VenueDropdown].
+/// Never a real venue id (those are UUIDs from the server).
+const _addVenueValue = '__add_venue__';
+
+/// Venue dropdown over the cached venues, with a "No venue" choice and an
+/// inline "+ Add new location" option (D157): a one-off venue can be added
+/// from here without a trip to Manage locations first. Full detail (notes,
+/// coordinates) still only lives there; this collects just a name and an
+/// optional address.
+class VenueDropdown extends ConsumerStatefulWidget {
   const VenueDropdown({
     super.key,
     required this.clubId,
@@ -134,11 +145,56 @@ class VenueDropdown extends ConsumerWidget {
   final ValueChanged<String?> onChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final venues = ref.watch(venuesProvider(clubId)).value ?? const <Venue>[];
-    final known = venues.any((v) => v.id == value);
+  ConsumerState<VenueDropdown> createState() => _VenueDropdownState();
+}
+
+class _VenueDropdownState extends ConsumerState<VenueDropdown> {
+  // Lets a newly added venue become the field's displayed value even though
+  // DropdownButtonFormField only reads `initialValue` once, on creation.
+  final _fieldKey = GlobalKey<FormFieldState<String?>>();
+
+  // Stands in for the write landing in the cached venues list: without it,
+  // the dropdown could briefly hold a value with no matching item (an
+  // assertion failure) if its own rebuild beats the venues stream's.
+  Venue? _justAdded;
+
+  Future<void> _addVenue() async {
+    final input = await _askVenue(context);
+    if (input == null || !mounted) return;
+    final repo = ref.read(runsRepositoryProvider);
+    Venue? created;
+    final ok = await runWrite(
+      context,
+      ref,
+      () async {
+        created = await repo.createVenue(
+          widget.clubId,
+          name: input.name,
+          address: input.address,
+        );
+        return created;
+      },
+      success: 'Location added',
+    );
+    final venue = created;
+    if (!ok || venue == null || !mounted) return;
+    setState(() => _justAdded = venue);
+    _fieldKey.currentState?.didChange(venue.id);
+    widget.onChanged(venue.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clubId = widget.clubId;
+    var venues = ref.watch(venuesProvider(clubId)).value ?? const <Venue>[];
+    final added = _justAdded;
+    if (added != null && venues.every((v) => v.id != added.id)) {
+      venues = [...venues, added];
+    }
+    final known = venues.any((v) => v.id == widget.value);
     return DropdownButtonFormField<String?>(
-      initialValue: known ? value : null,
+      key: _fieldKey,
+      initialValue: known ? widget.value : null,
       isExpanded: true,
       decoration: const InputDecoration(
         labelText: 'Venue',
@@ -151,10 +207,79 @@ class VenueDropdown extends ConsumerWidget {
             value: v.id,
             child: Text(v.name, overflow: TextOverflow.ellipsis),
           ),
+        const DropdownMenuItem<String?>(
+          value: _addVenueValue,
+          child: Text('+ Add new location'),
+        ),
       ],
-      onChanged: onChanged,
+      onChanged: (v) {
+        if (v == _addVenueValue) {
+          unawaited(_addVenue());
+          return;
+        }
+        widget.onChanged(v);
+      },
     );
   }
+}
+
+/// Asks for a new venue's name and optional address; returns null if
+/// cancelled. Used by [VenueDropdown]'s "+ Add new location" item (D157).
+Future<({String name, String? address})?> _askVenue(BuildContext context) {
+  final name = TextEditingController();
+  final address = TextEditingController();
+  return showDialog<({String name, String? address})>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: const Text('Add a location'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: name,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            formGap,
+            TextField(
+              controller: address,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Address (optional)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: name.text.trim().isEmpty
+                ? null
+                : () => Navigator.of(ctx).pop((
+                    name: name.text.trim(),
+                    address: address.text.trim().isEmpty
+                        ? null
+                        : address.text.trim(),
+                  )),
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    ),
+  ).whenComplete(() {
+    name.dispose();
+    address.dispose();
+  });
 }
 
 /// Group mode dropdown. [modes] is what to offer: [seriesGroupModes] for a

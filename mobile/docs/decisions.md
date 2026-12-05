@@ -1286,3 +1286,17 @@ unassigned bucket for people who said "I'm coming" before a coach exists — but
 "Who's coming" with the group list titled "Coming" rather than "Coming, no group yet" / "Waiting for a group". The
 leader/committee roster (`leader_cover_screen.dart`) is untouched: a coach genuinely not having signed up is exactly what
 that screen is for.
+
+**D157 — Add a venue inline from the run/series editor, no trip to Manage locations first (2026-12-05).** A member
+reported ad-hoc events whose location is never saved as a reusable venue, since the only way to add one lives behind a
+separate committee screen. `VenueDropdown` gets a `+ Add new location` item alongside its venues and `No venue`; picking
+it opens a small dialog for a name and an optional address (the full `Venue` form's notes/coordinates fields are left for
+Manage locations, since neither is needed to make the location pickable next time), then calls the existing
+`RunsRepository.createVenue` — already idempotent on a client id and already committee/admin-gated server-side
+(`AppVenueController::store`), the same gate as the run/series editors this dropdown lives in — and selects the result.
+No server or contract change. The dropdown became a `ConsumerStatefulWidget` keyed with a `GlobalKey<FormFieldState>` so
+the newly created venue can be pushed into the field's display after the fact: `DropdownButtonFormField` only reads its
+`initialValue` once, on creation, so a plain rebuild with a new value would not otherwise show up. It also keeps the
+created `Venue` in a local `_justAdded` field and folds it into the dropdown's own item list if the cached `venuesProvider`
+stream hasn't caught up with the write yet by the next rebuild — otherwise the field could briefly hold a selected value
+with no matching item, which `DropdownButton` treats as an assertion failure rather than a no-op.
