@@ -77,7 +77,7 @@ class AppRunRemindersTest extends AppGroupsBase
 
         $this->assertSame(1, $this->runAt('2026-10-12 07:00')['reminders']); // 08:00 BST
         $row = $this->got($this->plain)[0];
-        $this->assertSame('Today at 7pm: Monday club run', $row->title);
+        $this->assertSame('Monday 12 Oct at 7pm: Monday club run', $row->title);
     }
 
     public function testNothingIsSentOnceTheRunHasStarted()
@@ -115,7 +115,7 @@ class AppRunRemindersTest extends AppGroupsBase
 
         $this->assertSame(0, $this->runAt('2026-10-11 16:59')['reminders']); // 17:59 BST
         $this->assertSame(1, $this->runAt('2026-10-11 17:00')['reminders']); // 18:00 BST
-        $this->assertSame('Tomorrow at 10:59am: Monday club run', $this->got($this->plain)[0]->title);
+        $this->assertSame('Monday 12 Oct at 10:59am: Monday club run', $this->got($this->plain)[0]->title);
     }
 
     public function testEarlyRunsCreatedLateAreStillRemindedBeforeTheyStart()

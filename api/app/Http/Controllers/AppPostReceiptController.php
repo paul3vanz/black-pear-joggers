@@ -134,7 +134,9 @@ class AppPostReceiptController extends Controller
         }
 
         $receipts = PostReceipt::where('post_id', $post->id)->get()->keyBy('member_id');
-        $pushed = Notification::where('club_id', $club->id)
+        // withTrashed: whether it was pushed is a historical fact, unaffected by the
+        // member later dismissing the inbox row.
+        $pushed = Notification::withTrashed()->where('club_id', $club->id)
             ->where('dedupe_key', 'post:' . $post->id)
             ->whereNotNull('pushed_at')
             ->get()

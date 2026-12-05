@@ -96,6 +96,20 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
     }
   }
 
+  /// Swiped away: removed locally straight away by the repository, put back
+  /// (and this returns false, so the tile un-swipes) if the server refuses.
+  Future<bool> _dismiss(InboxItem item) async {
+    final clubId = ref.read(activeClubIdProvider);
+    final repo = ref.read(inboxRepositoryProvider);
+    final ok = await _guard(() => repo.delete(clubId, item.id));
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Couldn't delete that")));
+    }
+    return ok;
+  }
+
   @override
   Widget build(BuildContext context) {
     final clubId = ref.watch(activeClubIdProvider);
@@ -191,7 +205,21 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
                   !threads.any((t) => folder.holdsThread(t.groupId)))
                 _EmptyInbox(text: folder.emptyText),
               for (final item in inFolder)
-                _InboxTile(item: item, onTap: () => _open(item)),
+                Dismissible(
+                  key: ValueKey('inbox-dismiss-${item.id}'),
+                  direction: DismissDirection.endToStart,
+                  confirmDismiss: (_) => _dismiss(item),
+                  background: Container(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Icon(
+                      Icons.delete_outline,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                  ),
+                  child: _InboxTile(item: item, onTap: () => _open(item)),
+                ),
             ],
           ),
         ),

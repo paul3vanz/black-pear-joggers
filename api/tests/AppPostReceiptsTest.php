@@ -131,6 +131,18 @@ class AppPostReceiptsTest extends AppApiTestCase
         $this->assertSame('none', $this->state($body, 'Ben Last2'));
     }
 
+    public function testDeliveredStillCountsAfterTheMemberDismissesTheInboxRow()
+    {
+        $id = $this->publish();
+        $row = Notification::where('member_id', $this->a->id)->first();
+        $row->update(['pushed_at' => Carbon::now()]);
+        $row->delete();
+
+        [, $body] = $this->receipts($id);
+
+        $this->assertSame('delivered', $this->state($body, 'Abi Last1'));
+    }
+
     public function testOnlyMembersInTheAudienceAreCountedAndCanReport()
     {
         $id = $this->publish(['audience' => 'leaders']);

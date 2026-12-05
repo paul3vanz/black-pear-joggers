@@ -52,6 +52,7 @@ class NotificationPresenter
             'data' => (object) $data,
             'createdAt' => self::time($notification->created_at),
             'readAt' => self::time($notification->read_at),
+            'deletedAt' => self::time($notification->deleted_at),
         ];
     }
 

@@ -165,7 +165,7 @@ class AppNotifyInboxTest extends AppApiTestCase
         $this->assertSame(1, $body['unreadCount']);
         $this->assertEqualsCanonicalizing(['mine', 'mine read'], collect($body['items'])->pluck('title')->all());
         $item = collect($body['items'])->firstWhere('title', 'mine');
-        $this->assertSame(['id', 'category', 'title', 'body', 'data', 'createdAt', 'readAt'], array_keys($item));
+        $this->assertSame(['id', 'category', 'title', 'body', 'data', 'createdAt', 'readAt', 'deletedAt'], array_keys($item));
         $this->assertSame(['route' => '/updates/x'], $item['data']);
         $this->assertNull($item['readAt']);
         $this->assertNotNull(collect($body['items'])->firstWhere('title', 'mine read')['readAt']);
@@ -241,6 +241,60 @@ class AppNotifyInboxTest extends AppApiTestCase
     {
         [$status] = $this->inbox('u|nobody');
         $this->assertSame(403, $status);
+    }
+
+    // ---- delete ---------------------------------------------------------
+
+    public function testDeleteRemovesTheRowFromTheNextFetchButKeepsItAsATombstoneSinceLastFetch()
+    {
+        $me = $this->member('u|1', 1);
+        $mine = $this->note($me, 'mine');
+
+        [, $first] = $this->inbox('u|1');
+        $since = urlencode($first['serverTime']);
+
+        [$status] = $this->call_('DELETE', "/app/clubs/1/notifications/{$mine->id}", 'u|1');
+        $this->assertSame(204, $status);
+
+        [, $body] = $this->inbox('u|1');
+        $this->assertSame([], $body['items']);
+
+        [, $delta] = $this->inbox('u|1', "?since=$since");
+        $item = collect($delta['items'])->firstWhere('id', $mine->id);
+        $this->assertNotNull($item['deletedAt']);
+    }
+
+    public function testDeleteIsIdempotent()
+    {
+        $me = $this->member('u|1', 1);
+        $mine = $this->note($me, 'mine');
+
+        [$status] = $this->call_('DELETE', "/app/clubs/1/notifications/{$mine->id}", 'u|1');
+        $this->assertSame(204, $status);
+
+        [$status] = $this->call_('DELETE', "/app/clubs/1/notifications/{$mine->id}", 'u|1');
+        $this->assertSame(204, $status);
+    }
+
+    public function testDeleteOnlyTouchesTheCallersOwnRow()
+    {
+        $me = $this->member('u|1', 1);
+        $other = $this->member('u|2', 2);
+        $theirs = $this->note($other, 'theirs');
+
+        [$status] = $this->call_('DELETE', "/app/clubs/1/notifications/{$theirs->id}", 'u|1');
+
+        $this->assertSame(404, $status);
+        $this->assertNull($theirs->fresh()->deleted_at);
+    }
+
+    public function testDeleteOfAnUnknownIdIs404()
+    {
+        $this->member('u|1', 1);
+
+        [$status] = $this->call_('DELETE', '/app/clubs/1/notifications/00000000-0000-4000-8000-000000000000', 'u|1');
+
+        $this->assertSame(404, $status);
     }
 
     // ---- preferences --------------------------------------------------------

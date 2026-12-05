@@ -1,3 +1,4 @@
+import 'package:bpj/core/api/api_exception.dart';
 import 'package:bpj/core/db/app_database.dart';
 import 'package:bpj/features/inbox/data/inbox_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,4 +93,42 @@ void main() {
       expect(rows.firstWhere((r) => r.id == 'n1').readPending, isFalse);
     },
   );
+
+  test('delete removes the row locally and DELETEs it', () async {
+    await repo.refresh(1);
+    adapter.routes['DELETE /app/clubs/1/notifications/n1'] = const FakeResponse(
+      204,
+    );
+    await repo.delete(1, 'n1');
+    final items = await repo.watchInbox(1).first;
+    expect(items.map((i) => i.id), ['n2', 'n3']);
+  });
+
+  test('a failed delete puts the row back and rethrows', () async {
+    await repo.refresh(1);
+    // No DELETE route -> connection error.
+    await expectLater(
+      repo.delete(1, 'n1'),
+      throwsA(isA<ApiException>()),
+    );
+    final items = await repo.watchInbox(1).first;
+    expect(items.map((i) => i.id), ['n2', 'n1', 'n3']);
+  });
+
+  test('refresh drops a row the server reports deleted', () async {
+    await repo.refresh(1);
+    adapter.routes['GET /app/clubs/1/notifications'] = FakeResponse(200, {
+      'items': [
+        inboxJson(
+          'n1',
+          createdAt: '2026-10-05T10:00:00.000Z',
+          deletedAt: '2026-10-07T12:30:00.000Z',
+        ),
+      ],
+      'serverTime': '2026-10-07T12:30:00.000Z',
+    });
+    await repo.refresh(1);
+    final items = await repo.watchInbox(1).first;
+    expect(items.map((i) => i.id), ['n2', 'n3']);
+  });
 }

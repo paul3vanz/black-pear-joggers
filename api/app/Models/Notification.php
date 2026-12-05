@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * One inbox entry for one member.
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 final class Notification extends Model
 {
     use HasUuids;
+    use SoftDeletes;
 
     protected $fillable = [
         'club_id',

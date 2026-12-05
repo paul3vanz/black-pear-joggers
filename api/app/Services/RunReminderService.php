@@ -150,8 +150,9 @@ class RunReminderService
         }
 
         $units = $this->notifier->unitsFor($club, $ids);
-        $when = $session->starts_at->copy()->setTimezone($tz);
-        $title = ($when->isSameDay($now->copy()->setTimezone($tz)) ? 'Today' : 'Tomorrow')
+        // The day and date, not "Today"/"Tomorrow": this title sits in the inbox long after
+        // it's sent, and a relative word reads as plain wrong once the day has passed.
+        $title = RunText::day($session->starts_at, $tz)
             . ' at ' . RunText::time($session->starts_at, $tz) . ': ' . $session->title;
         $written = 0;
 

@@ -23,6 +23,7 @@ Map<String, Object?> inboxJson(
   String id, {
   String createdAt = '2026-10-05T10:00:00.000Z',
   String? readAt,
+  String? deletedAt,
   String route = '/updates/p1',
   String category = 'club_updates',
 }) => {
@@ -33,4 +34,5 @@ Map<String, Object?> inboxJson(
   'data': {'route': route},
   'createdAt': createdAt,
   'readAt': readAt,
+  'deletedAt': deletedAt,
 };

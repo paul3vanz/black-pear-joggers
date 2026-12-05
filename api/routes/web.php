@@ -153,6 +153,7 @@ $router->group(['middleware' => 'auth', 'prefix' => 'app'], function ($router) {
 
         $router->get('notifications', 'AppNotificationController@index');
         $router->post('notifications/read', 'AppNotificationController@markRead');
+        $router->delete('notifications/{id}', 'AppNotificationController@destroy');
         $router->get('notification-preferences', 'AppNotificationController@preferences');
         $router->put('notification-preferences', 'AppNotificationController@updatePreferences');
         $router->get('notification-settings', 'AppNotificationSettingsController@show');

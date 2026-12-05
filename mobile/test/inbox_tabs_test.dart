@@ -212,4 +212,40 @@ void main() {
     expect(find.text(InboxFolder.runs.emptyText), findsOneWidget);
     await unmount(tester);
   });
+
+  testWidgets('swiping a row deletes it', (tester) async {
+    final adapter = await pumpInbox(tester);
+    adapter.routes['DELETE /app/clubs/1/notifications/u1'] = const FakeResponse(
+      204,
+    );
+
+    await tester.drag(
+      find.byKey(ValueKey('inbox-dismiss-u1')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tile('u1'), findsNothing);
+    expect(
+      sent(adapter, 'DELETE', '/app/clubs/1/notifications/u1'),
+      hasLength(1),
+    );
+    await unmount(tester);
+  });
+
+  testWidgets('a swipe that the server refuses puts the row back', (
+    tester,
+  ) async {
+    await pumpInbox(tester); // no DELETE route -> connection error
+
+    await tester.drag(
+      find.byKey(ValueKey('inbox-dismiss-u1')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tile('u1'), findsOneWidget);
+    expect(find.text("Couldn't delete that"), findsOneWidget);
+    await unmount(tester);
+  });
 }

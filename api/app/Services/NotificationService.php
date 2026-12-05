@@ -95,7 +95,9 @@ class NotificationService
 
         $existing = [];
         if ($dedupeKey !== null) {
-            foreach (Notification::where('club_id', $club->id)
+            // withTrashed: a member who dismissed this inbox row must not have it reappear
+            // just because the same news comes round the dedupe key again.
+            foreach (Notification::withTrashed()->where('club_id', $club->id)
                 ->where('dedupe_key', $dedupeKey)
                 ->whereIn('member_id', $memberKeys)
                 ->orderBy('created_at')->get() as $row) {
@@ -131,6 +133,7 @@ class NotificationService
 
                 $row->fill(['title' => $title, 'body' => $body, 'data' => $data, 'read_at' => null]);
                 $row->updated_at = $now; // bumped even if nothing else differs, so `since` re-sends it
+                $row->deleted_at = null; // genuinely new content: bring a dismissed row back
             } else {
                 $row = new Notification([
                     'club_id' => $club->id,
@@ -222,7 +225,9 @@ class NotificationService
     /** @return array<string, int> member id => capped pushes requested in the last 24 hours */
     private function recentPushCounts(Club $club, array $memberIds): array
     {
-        return Notification::where('club_id', $club->id)
+        // withTrashed: a push already counts towards the cap whether or not the
+        // member has since dismissed the row it was attached to.
+        return Notification::withTrashed()->where('club_id', $club->id)
             ->whereIn('member_id', $memberIds)
             ->where('push_requested_at', '>', Carbon::now()->subDay())
             ->selectRaw('member_id, count(*) as pushes')

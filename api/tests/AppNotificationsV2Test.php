@@ -215,6 +215,46 @@ class AppNotificationsV2Test extends AppGroupsBase
         $this->assertSame(80, strlen($row->fresh()->dedupe_key));
     }
 
+    // ---- dismissed rows -----------------------------------------------------------
+
+    public function testSkipDoesNotResurrectAnInboxRowTheMemberDismissed()
+    {
+        $row = $this->notify($this->plain, ['options' => ['dedupeKey' => 'k1']])[0];
+        $row->delete();
+
+        $again = $this->notify($this->plain, ['body' => 'Different', 'options' => ['dedupeKey' => 'k1']]);
+
+        $this->assertSame([], $again);
+        $this->assertSame(1, Notification::withTrashed()->count());
+        $this->assertTrue($row->fresh()->trashed());
+    }
+
+    public function testReplaceBringsBackADismissedRowWithGenuinelyNewContent()
+    {
+        $opts = ['dedupeKey' => 'k1', 'onDuplicate' => 'replace'];
+        $row = $this->notify($this->plain, ['options' => $opts])[0];
+        $row->delete();
+
+        $again = $this->notify($this->plain, ['body' => 'New message', 'options' => $opts]);
+
+        $this->assertCount(1, $again);
+        $this->assertSame($row->id, $again[0]->id);
+        $this->assertFalse($row->fresh()->trashed());
+        $this->assertSame('New message', $row->fresh()->body);
+    }
+
+    public function testReplaceWithIdenticalContentLeavesADismissedRowDismissed()
+    {
+        $opts = ['dedupeKey' => 'k1', 'onDuplicate' => 'replace'];
+        $row = $this->notify($this->plain, ['options' => $opts])[0];
+        $row->delete();
+
+        $again = $this->notify($this->plain, ['options' => $opts]); // same title and body
+
+        $this->assertSame([], $again);
+        $this->assertTrue($row->fresh()->trashed());
+    }
+
     // ---- daily cap ---------------------------------------------------------------
 
     private function sendMany(ClubMember $member, int $n, array $o = []): void

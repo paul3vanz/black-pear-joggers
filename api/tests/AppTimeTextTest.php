@@ -107,9 +107,9 @@ class AppTimeTextTest extends AppGroupsBase
         $titles = Notification::where('member_id', $this->plain->id)->where('category', 'run_reminders')->pluck('title')->all();
         sort($titles);
         $this->assertSame([
-            'Today at 12pm: Monday club run',
-            'Today at 7:30pm: Monday club run',
-            'Tomorrow at 10am: Monday club run',
+            'Monday 12 Oct at 12pm: Monday club run',
+            'Monday 12 Oct at 7:30pm: Monday club run',
+            'Tuesday 13 Oct at 10am: Monday club run',
         ], $titles);
     }
 

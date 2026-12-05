@@ -235,11 +235,16 @@ the thread id the app uses where a group id would go is `post:<postId>`. Base pa
 - `GET /app/clubs/{clubId}/notifications?since=` returns:
   ```json
   { "items": [ { "id": "uuid", "category": "club_updates", "title": "…", "body": "…",
-                 "data": { "route": "/updates/<postId>" }, "createdAt": "…", "readAt": "…|null" } ],
+                 "data": { "route": "/updates/<postId>" }, "createdAt": "…", "readAt": "…|null",
+                 "deletedAt": "…|null" } ],
     "serverTime": "…", "unreadCount": 3 }
   ```
+  A first (no `since`) fetch omits deleted rows; a `?since=` fetch includes them as tombstones
+  (`deletedAt` set), like posts.
 - `POST /app/clubs/{clubId}/notifications/read` with `{ "ids": ["uuid", …] }` or
   `{ "all": true }` → 204.
+- `DELETE /app/clubs/{clubId}/notifications/{id}` dismisses one of the caller's own inbox rows
+  (soft delete) → 204, idempotent; 404 for an id that isn't theirs.
 
 ### Notification preferences
 - `GET /app/clubs/{clubId}/notification-preferences` returns

@@ -46,7 +46,7 @@ class AppNotificationController extends Controller
         };
 
         if ($since) {
-            $items = $mine()->where('updated_at', '>=', $since)->orderBy('updated_at')->orderBy('id')->get();
+            $items = $mine()->withTrashed()->where('updated_at', '>=', $since)->orderBy('updated_at')->orderBy('id')->get();
         } else {
             $items = $mine()->orderByDesc('created_at')->orderByDesc('id')->limit(self::FIRST_PAGE)->get()->reverse()->values();
         }
@@ -102,6 +102,39 @@ class AppNotificationController extends Controller
         }
 
         $query->update(['read_at' => Carbon::now(), 'updated_at' => Carbon::now()]);
+
+        return response('', 204);
+    }
+
+    /**
+     * @OA\Delete(
+     *   tags={"App"},
+     *   path="/app/clubs/{clubId}/notifications/{id}",
+     *   summary="Dismiss one of the caller's own inbox rows",
+     *   security={{"bearerAuth":{}}},
+     *   @OA\Parameter(name="clubId", in="path", required=true, @OA\Schema(type="integer")),
+     *   @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *   @OA\Response(response=204, description="Dismissed"),
+     *   @OA\Response(response=404, description="No such notification"),
+     * )
+     */
+    public function destroy(Request $request, $clubId, $id)
+    {
+        $club = $request->attributes->get('club');
+        $member = $request->attributes->get('member');
+
+        $notification = Notification::withTrashed()
+            ->where('club_id', $club->id)
+            ->where('member_id', $member->id)
+            ->find($id);
+
+        if (!$notification) {
+            return $this->notFound('No such notification.');
+        }
+
+        if (!$notification->trashed()) {
+            $notification->delete(); // sets deleted_at and bumps updated_at, so `since` delivers the tombstone
+        }
 
         return response('', 204);
     }

@@ -21,6 +21,7 @@ class InboxItemDto {
     required this.data,
     required this.createdAt,
     required this.readAt,
+    required this.deletedAt,
   });
 
   final String id;
@@ -30,6 +31,10 @@ class InboxItemDto {
   final Map<String, Object?> data;
   final DateTime createdAt;
   final DateTime? readAt;
+
+  /// Set when the member dismissed this row (from this device or another);
+  /// only ever present on a `?since=` tombstone, never a first fetch.
+  final DateTime? deletedAt;
 
   factory InboxItemDto.fromJson(Map<String, Object?> json) => InboxItemDto(
     id: json['id']! as String,
@@ -41,6 +46,9 @@ class InboxItemDto {
     readAt: json['readAt'] == null
         ? null
         : DateTime.parse(json['readAt']! as String),
+    deletedAt: json['deletedAt'] == null
+        ? null
+        : DateTime.parse(json['deletedAt']! as String),
   );
 }
 
@@ -116,6 +124,13 @@ class InboxRepository {
           row.id: row,
       };
       for (final dto in items) {
+        if (dto.deletedAt != null) {
+          // A tombstone: dismissed from this device already, or another one.
+          await (_db.delete(
+            _db.inboxItems,
+          )..where((i) => i.id.equals(dto.id))).go();
+          continue;
+        }
         final local = pending[dto.id];
         // A local read the server hasn't confirmed wins over an unread server row.
         final keepLocal = local != null && dto.readAt == null;
@@ -173,6 +188,26 @@ class InboxRepository {
       ),
     );
     await _postRead(clubId, {'all': true});
+  }
+
+  /// Dismisses one inbox row: removed locally straight away, put back if the
+  /// server refuses or can't be reached (rethrowing the error).
+  Future<void> delete(int clubId, String id) async {
+    final row = await (_db.select(
+      _db.inboxItems,
+    )..where((i) => i.id.equals(id))).getSingleOrNull();
+    if (row == null) return;
+    await (_db.delete(_db.inboxItems)..where((i) => i.id.equals(id))).go();
+    try {
+      await guardApi(
+        () => _dio.delete<Object?>('/app/clubs/$clubId/notifications/$id'),
+      );
+    } on ApiException {
+      await _db
+          .into(_db.inboxItems)
+          .insertOnConflictUpdate(row.toCompanion(true));
+      rethrow;
+    }
   }
 
   Future<void> _flushPending(int clubId) async {
