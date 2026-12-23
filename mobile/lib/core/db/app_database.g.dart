@@ -3961,6 +3961,28 @@ class $SessionSeriesTable extends SessionSeries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _coordinatorMemberIdMeta =
+      const VerificationMeta('coordinatorMemberId');
+  @override
+  late final GeneratedColumn<String> coordinatorMemberId =
+      GeneratedColumn<String>(
+        'coordinator_member_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _coordinatorNameMeta = const VerificationMeta(
+    'coordinatorName',
+  );
+  @override
+  late final GeneratedColumn<String> coordinatorName = GeneratedColumn<String>(
+    'coordinator_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _imageUrlMeta = const VerificationMeta(
     'imageUrl',
   );
@@ -4000,6 +4022,8 @@ class $SessionSeriesTable extends SessionSeries
     usesRoutes,
     countsForAchievements,
     cmsSlug,
+    coordinatorMemberId,
+    coordinatorName,
     imageUrl,
     updatedAt,
   ];
@@ -4128,6 +4152,24 @@ class $SessionSeriesTable extends SessionSeries
         cmsSlug.isAcceptableOrUnknown(data['cms_slug']!, _cmsSlugMeta),
       );
     }
+    if (data.containsKey('coordinator_member_id')) {
+      context.handle(
+        _coordinatorMemberIdMeta,
+        coordinatorMemberId.isAcceptableOrUnknown(
+          data['coordinator_member_id']!,
+          _coordinatorMemberIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('coordinator_name')) {
+      context.handle(
+        _coordinatorNameMeta,
+        coordinatorName.isAcceptableOrUnknown(
+          data['coordinator_name']!,
+          _coordinatorNameMeta,
+        ),
+      );
+    }
     if (data.containsKey('image_url')) {
       context.handle(
         _imageUrlMeta,
@@ -4211,6 +4253,14 @@ class $SessionSeriesTable extends SessionSeries
         DriftSqlType.string,
         data['${effectivePrefix}cms_slug'],
       ),
+      coordinatorMemberId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}coordinator_member_id'],
+      ),
+      coordinatorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}coordinator_name'],
+      ),
       imageUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}image_url'],
@@ -4257,6 +4307,11 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
   final bool countsForAchievements;
   final String? cmsSlug;
 
+  /// The series' coordinator, copied onto each run it generates (D162). For a
+  /// coached session this is the coach.
+  final String? coordinatorMemberId;
+  final String? coordinatorName;
+
   /// Optional banner image URL (D49).
   final String? imageUrl;
   final DateTime updatedAt;
@@ -4276,6 +4331,8 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     required this.usesRoutes,
     required this.countsForAchievements,
     this.cmsSlug,
+    this.coordinatorMemberId,
+    this.coordinatorName,
     this.imageUrl,
     required this.updatedAt,
   });
@@ -4306,6 +4363,12 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     map['counts_for_achievements'] = Variable<bool>(countsForAchievements);
     if (!nullToAbsent || cmsSlug != null) {
       map['cms_slug'] = Variable<String>(cmsSlug);
+    }
+    if (!nullToAbsent || coordinatorMemberId != null) {
+      map['coordinator_member_id'] = Variable<String>(coordinatorMemberId);
+    }
+    if (!nullToAbsent || coordinatorName != null) {
+      map['coordinator_name'] = Variable<String>(coordinatorName);
     }
     if (!nullToAbsent || imageUrl != null) {
       map['image_url'] = Variable<String>(imageUrl);
@@ -4341,6 +4404,12 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
       cmsSlug: cmsSlug == null && nullToAbsent
           ? const Value.absent()
           : Value(cmsSlug),
+      coordinatorMemberId: coordinatorMemberId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coordinatorMemberId),
+      coordinatorName: coordinatorName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coordinatorName),
       imageUrl: imageUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(imageUrl),
@@ -4371,6 +4440,10 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
         json['countsForAchievements'],
       ),
       cmsSlug: serializer.fromJson<String?>(json['cmsSlug']),
+      coordinatorMemberId: serializer.fromJson<String?>(
+        json['coordinatorMemberId'],
+      ),
+      coordinatorName: serializer.fromJson<String?>(json['coordinatorName']),
       imageUrl: serializer.fromJson<String?>(json['imageUrl']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -4392,10 +4465,10 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
       'validUntil': serializer.toJson<String?>(validUntil),
       'groupMode': serializer.toJson<String>(groupMode),
       'usesRoutes': serializer.toJson<bool>(usesRoutes),
-      'countsForAchievements': serializer.toJson<bool>(
-        countsForAchievements,
-      ),
+      'countsForAchievements': serializer.toJson<bool>(countsForAchievements),
       'cmsSlug': serializer.toJson<String?>(cmsSlug),
+      'coordinatorMemberId': serializer.toJson<String?>(coordinatorMemberId),
+      'coordinatorName': serializer.toJson<String?>(coordinatorName),
       'imageUrl': serializer.toJson<String?>(imageUrl),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -4417,6 +4490,8 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     bool? usesRoutes,
     bool? countsForAchievements,
     Value<String?> cmsSlug = const Value.absent(),
+    Value<String?> coordinatorMemberId = const Value.absent(),
+    Value<String?> coordinatorName = const Value.absent(),
     Value<String?> imageUrl = const Value.absent(),
     DateTime? updatedAt,
   }) => RunSeries(
@@ -4435,6 +4510,12 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     usesRoutes: usesRoutes ?? this.usesRoutes,
     countsForAchievements: countsForAchievements ?? this.countsForAchievements,
     cmsSlug: cmsSlug.present ? cmsSlug.value : this.cmsSlug,
+    coordinatorMemberId: coordinatorMemberId.present
+        ? coordinatorMemberId.value
+        : this.coordinatorMemberId,
+    coordinatorName: coordinatorName.present
+        ? coordinatorName.value
+        : this.coordinatorName,
     imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -4467,6 +4548,12 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
           ? data.countsForAchievements.value
           : this.countsForAchievements,
       cmsSlug: data.cmsSlug.present ? data.cmsSlug.value : this.cmsSlug,
+      coordinatorMemberId: data.coordinatorMemberId.present
+          ? data.coordinatorMemberId.value
+          : this.coordinatorMemberId,
+      coordinatorName: data.coordinatorName.present
+          ? data.coordinatorName.value
+          : this.coordinatorName,
       imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -4490,6 +4577,8 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
           ..write('usesRoutes: $usesRoutes, ')
           ..write('countsForAchievements: $countsForAchievements, ')
           ..write('cmsSlug: $cmsSlug, ')
+          ..write('coordinatorMemberId: $coordinatorMemberId, ')
+          ..write('coordinatorName: $coordinatorName, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -4513,6 +4602,8 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
     usesRoutes,
     countsForAchievements,
     cmsSlug,
+    coordinatorMemberId,
+    coordinatorName,
     imageUrl,
     updatedAt,
   );
@@ -4535,6 +4626,8 @@ class RunSeries extends DataClass implements Insertable<RunSeries> {
           other.usesRoutes == this.usesRoutes &&
           other.countsForAchievements == this.countsForAchievements &&
           other.cmsSlug == this.cmsSlug &&
+          other.coordinatorMemberId == this.coordinatorMemberId &&
+          other.coordinatorName == this.coordinatorName &&
           other.imageUrl == this.imageUrl &&
           other.updatedAt == this.updatedAt);
 }
@@ -4555,6 +4648,8 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
   final Value<bool> usesRoutes;
   final Value<bool> countsForAchievements;
   final Value<String?> cmsSlug;
+  final Value<String?> coordinatorMemberId;
+  final Value<String?> coordinatorName;
   final Value<String?> imageUrl;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -4574,6 +4669,8 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     this.usesRoutes = const Value.absent(),
     this.countsForAchievements = const Value.absent(),
     this.cmsSlug = const Value.absent(),
+    this.coordinatorMemberId = const Value.absent(),
+    this.coordinatorName = const Value.absent(),
     this.imageUrl = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -4594,6 +4691,8 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     this.usesRoutes = const Value.absent(),
     this.countsForAchievements = const Value.absent(),
     this.cmsSlug = const Value.absent(),
+    this.coordinatorMemberId = const Value.absent(),
+    this.coordinatorName = const Value.absent(),
     this.imageUrl = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -4621,6 +4720,8 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     Expression<bool>? usesRoutes,
     Expression<bool>? countsForAchievements,
     Expression<String>? cmsSlug,
+    Expression<String>? coordinatorMemberId,
+    Expression<String>? coordinatorName,
     Expression<String>? imageUrl,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -4642,6 +4743,9 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
       if (countsForAchievements != null)
         'counts_for_achievements': countsForAchievements,
       if (cmsSlug != null) 'cms_slug': cmsSlug,
+      if (coordinatorMemberId != null)
+        'coordinator_member_id': coordinatorMemberId,
+      if (coordinatorName != null) 'coordinator_name': coordinatorName,
       if (imageUrl != null) 'image_url': imageUrl,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -4664,6 +4768,8 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     Value<bool>? usesRoutes,
     Value<bool>? countsForAchievements,
     Value<String?>? cmsSlug,
+    Value<String?>? coordinatorMemberId,
+    Value<String?>? coordinatorName,
     Value<String?>? imageUrl,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -4685,6 +4791,8 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
       countsForAchievements:
           countsForAchievements ?? this.countsForAchievements,
       cmsSlug: cmsSlug ?? this.cmsSlug,
+      coordinatorMemberId: coordinatorMemberId ?? this.coordinatorMemberId,
+      coordinatorName: coordinatorName ?? this.coordinatorName,
       imageUrl: imageUrl ?? this.imageUrl,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -4741,6 +4849,14 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
     if (cmsSlug.present) {
       map['cms_slug'] = Variable<String>(cmsSlug.value);
     }
+    if (coordinatorMemberId.present) {
+      map['coordinator_member_id'] = Variable<String>(
+        coordinatorMemberId.value,
+      );
+    }
+    if (coordinatorName.present) {
+      map['coordinator_name'] = Variable<String>(coordinatorName.value);
+    }
     if (imageUrl.present) {
       map['image_url'] = Variable<String>(imageUrl.value);
     }
@@ -4771,6 +4887,8 @@ class SessionSeriesCompanion extends UpdateCompanion<RunSeries> {
           ..write('usesRoutes: $usesRoutes, ')
           ..write('countsForAchievements: $countsForAchievements, ')
           ..write('cmsSlug: $cmsSlug, ')
+          ..write('coordinatorMemberId: $coordinatorMemberId, ')
+          ..write('coordinatorName: $coordinatorName, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -5752,9 +5870,7 @@ class Session extends DataClass implements Insertable<Session> {
       'localEndTime': serializer.toJson<String?>(localEndTime),
       'groupMode': serializer.toJson<String>(groupMode),
       'usesRoutes': serializer.toJson<bool>(usesRoutes),
-      'countsForAchievements': serializer.toJson<bool>(
-        countsForAchievements,
-      ),
+      'countsForAchievements': serializer.toJson<bool>(countsForAchievements),
       'status': serializer.toJson<String>(status),
       'cancelReason': serializer.toJson<String?>(cancelReason),
       'imageUrl': serializer.toJson<String?>(imageUrl),
@@ -16073,6 +16189,8 @@ typedef $$SessionSeriesTableCreateCompanionBuilder =
       Value<bool> usesRoutes,
       Value<bool> countsForAchievements,
       Value<String?> cmsSlug,
+      Value<String?> coordinatorMemberId,
+      Value<String?> coordinatorName,
       Value<String?> imageUrl,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -16094,6 +16212,8 @@ typedef $$SessionSeriesTableUpdateCompanionBuilder =
       Value<bool> usesRoutes,
       Value<bool> countsForAchievements,
       Value<String?> cmsSlug,
+      Value<String?> coordinatorMemberId,
+      Value<String?> coordinatorName,
       Value<String?> imageUrl,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -16180,6 +16300,16 @@ class $$SessionSeriesTableFilterComposer
 
   ColumnFilters<String> get cmsSlug => $composableBuilder(
     column: $table.cmsSlug,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coordinatorMemberId => $composableBuilder(
+    column: $table.coordinatorMemberId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coordinatorName => $composableBuilder(
+    column: $table.coordinatorName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16278,6 +16408,16 @@ class $$SessionSeriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get coordinatorMemberId => $composableBuilder(
+    column: $table.coordinatorMemberId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get coordinatorName => $composableBuilder(
+    column: $table.coordinatorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get imageUrl => $composableBuilder(
     column: $table.imageUrl,
     builder: (column) => ColumnOrderings(column),
@@ -16355,6 +16495,16 @@ class $$SessionSeriesTableAnnotationComposer
   GeneratedColumn<String> get cmsSlug =>
       $composableBuilder(column: $table.cmsSlug, builder: (column) => column);
 
+  GeneratedColumn<String> get coordinatorMemberId => $composableBuilder(
+    column: $table.coordinatorMemberId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get coordinatorName => $composableBuilder(
+    column: $table.coordinatorName,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get imageUrl =>
       $composableBuilder(column: $table.imageUrl, builder: (column) => column);
 
@@ -16408,6 +16558,8 @@ class $$SessionSeriesTableTableManager
                 Value<bool> usesRoutes = const Value.absent(),
                 Value<bool> countsForAchievements = const Value.absent(),
                 Value<String?> cmsSlug = const Value.absent(),
+                Value<String?> coordinatorMemberId = const Value.absent(),
+                Value<String?> coordinatorName = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -16427,6 +16579,8 @@ class $$SessionSeriesTableTableManager
                 usesRoutes: usesRoutes,
                 countsForAchievements: countsForAchievements,
                 cmsSlug: cmsSlug,
+                coordinatorMemberId: coordinatorMemberId,
+                coordinatorName: coordinatorName,
                 imageUrl: imageUrl,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -16448,6 +16602,8 @@ class $$SessionSeriesTableTableManager
                 Value<bool> usesRoutes = const Value.absent(),
                 Value<bool> countsForAchievements = const Value.absent(),
                 Value<String?> cmsSlug = const Value.absent(),
+                Value<String?> coordinatorMemberId = const Value.absent(),
+                Value<String?> coordinatorName = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -16467,6 +16623,8 @@ class $$SessionSeriesTableTableManager
                 usesRoutes: usesRoutes,
                 countsForAchievements: countsForAchievements,
                 cmsSlug: cmsSlug,
+                coordinatorMemberId: coordinatorMemberId,
+                coordinatorName: coordinatorName,
                 imageUrl: imageUrl,
                 updatedAt: updatedAt,
                 rowid: rowid,

@@ -79,6 +79,8 @@ class SeriesDto {
     this.countsForAchievements = true,
     required this.cmsSlug,
     this.imageUrl,
+    this.coordinatorMemberId,
+    this.coordinatorName,
     required this.updatedAt,
     required this.deletedAt,
   });
@@ -89,6 +91,10 @@ class SeriesDto {
   final String? venueId;
   final int weekday;
   final String startTime;
+
+  /// The series' coordinator (D162): the coach, for a coached session.
+  final String? coordinatorMemberId;
+  final String? coordinatorName;
 
   /// Null = no end time (D47).
   final int? durationMin;
@@ -125,6 +131,8 @@ class SeriesDto {
     countsForAchievements: json['countsForAchievements'] as bool? ?? true,
     cmsSlug: _str(json['cmsSlug']),
     imageUrl: _str(json['imageUrl']),
+    coordinatorMemberId: _str(json['coordinatorMemberId']),
+    coordinatorName: _str(json['coordinatorName']),
     updatedAt: _date(json['updatedAt']) ?? DateTime.now(),
     deletedAt: _date(json['deletedAt']),
   );
@@ -147,7 +155,8 @@ class SeriesDto {
         countsForAchievements: Value(countsForAchievements),
         cmsSlug: Value(cmsSlug),
         imageUrl: Value(imageUrl),
-
+        coordinatorMemberId: Value(coordinatorMemberId),
+        coordinatorName: Value(coordinatorName),
         updatedAt: updatedAt,
       );
 }

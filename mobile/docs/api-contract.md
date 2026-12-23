@@ -1763,3 +1763,16 @@ populated; `eventNames()` (the old short-names-only-no-pace helper) is removed a
 "Also going" list is no longer gated on the caller being in that event or being committee, and is rendered with
 `AttendeeList` (the same per-row photo/name-left, pace-right layout a pace group's list uses) instead of a plain
 wrapped list of name chips.
+
+## Update (2026-12-23): series coordinator and coached sessions (D162)
+
+Series payloads gain `coordinatorMemberId` and `coordinatorName` (both null when none). `POST/PATCH …/series` accept
+`coordinatorMemberId` (uuid of a member of the club, or null to clear it; 422 otherwise; committee/admin only, any
+`groupMode`). `SessionGenerator` copies it onto each run it creates. When a PATCH changes it, the series' upcoming
+non-detached runs whose own coordinator was the old value (or none) move to the new one; a run edited to have its own
+coordinator keeps it, and an unrelated series edit or the hourly generation never changes a run's coordinator. Needs
+host SQL `api/database/manual/2026_12_series_coordinator.sql` (migration `2026_12_23_090000_add_coordinator_to_session_series`).
+
+A coached run (`groupMode` `single`) that has a `coordinatorMemberId` counts as having its coach: no
+leaders-needed alert is sent for it (neither the run-level one nor the one when a leader steps down), and a group
+added to it is `active` rather than `needs_leader`. Without a coordinator, `single` behaves as before.

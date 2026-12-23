@@ -49,9 +49,12 @@ const _fixtures = <String, int>{
   // of the v16 commit with a Dart toolchain, which wasn't available when the
   // counts_for_achievements column was added), so the v16->v17 path itself is
   // currently unverified even though _currentVersion already reflects v17.
+  // TODO(D162): the same applies to v17.sqlite (v17->v18 adds the series
+  // coordinator columns), so the schema-version guard below stays red until
+  // both fixtures are generated.
 };
 
-const _currentVersion = 17;
+const _currentVersion = 18;
 
 /// Which tables each old schema had, so the test can check row counts survive.
 const _clubId = 1;

@@ -78,8 +78,9 @@ class RunNotifier
         $this->guard('leader withdrawn', function () use ($group, $actorId) {
             $session = $group->session;
 
-            // Events and races have no leaders, so nobody can withdraw (D79).
-            if (!$session || $session->isEventMode() || !$this->isOpen($session)) {
+            // Events and races have no leaders, so nobody can withdraw (D79). A coached session
+            // with its coach set (D162) is not waiting for anyone either.
+            if (!$session || $session->isEventMode() || $session->hasCoach() || !$this->isOpen($session)) {
                 return;
             }
 

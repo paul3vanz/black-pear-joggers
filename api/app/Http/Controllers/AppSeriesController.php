@@ -29,6 +29,7 @@ class AppSeriesController extends Controller
         'imageUrl' => 'image_url',
         'usesRoutes' => 'uses_routes',
         'countsForAchievements' => 'counts_for_achievements',
+        'coordinatorMemberId' => 'coordinator_member_id',
     ];
 
     private function rules(bool $creating): array
@@ -51,6 +52,7 @@ class AppSeriesController extends Controller
             'imageUrl' => ['nullable', 'string', 'max:500', 'regex:/^https?:\/\//'],
             'usesRoutes' => 'sometimes|boolean',
             'countsForAchievements' => 'sometimes|boolean',
+            'coordinatorMemberId' => 'nullable|uuid',
         ];
     }
 
@@ -112,7 +114,7 @@ class AppSeriesController extends Controller
         $serverTime = $this->serverTime();
         $since = $this->since($request);
 
-        $query = SessionSeries::where('club_id', $club->id)->orderBy('updated_at')->orderBy('id');
+        $query = SessionSeries::with('coordinator')->where('club_id', $club->id)->orderBy('updated_at')->orderBy('id');
 
         if ($since) {
             $query->withTrashed()->where('updated_at', '>=', $since);
@@ -151,6 +153,7 @@ class AppSeriesController extends Controller
      *       @OA\Property(property="cmsSlug", type="string", nullable=true),
      *       @OA\Property(property="imageUrl", type="string", nullable=true, maxLength=500, description="http(s) URL of the picture shown above each run, null clears it"),
      *       @OA\Property(property="countsForAchievements", type="boolean", default=true, description="Off for things listed as runs that are not a club event, e.g. parkrun tourism (D160): a check-in still records, but earns no badge"),
+     *       @OA\Property(property="coordinatorMemberId", type="string", format="uuid", nullable=true, description="The series' coordinator (D162), copied onto each run it generates. For a coached (single) session this is the coach"),
      *     )
      *   ),
      *   @OA\Response(response=201, description="The series (200 when the id was already used)"),
@@ -187,7 +190,8 @@ class AppSeriesController extends Controller
             return response()->json(RunPresenter::series($existing), 200);
         }
 
-        if ($bad = $this->checkVenue($club, $request->input('venueId'))) {
+        if (($bad = $this->checkVenue($club, $request->input('venueId')))
+            || ($bad = $this->checkCoordinator($club, $request->input('coordinatorMemberId')))) {
             return $bad;
         }
 
@@ -213,7 +217,7 @@ class AppSeriesController extends Controller
         $series->save();
         $generator->generateForSeries($series->fresh());
 
-        return response()->json(RunPresenter::series($series->fresh()), 201);
+        return response()->json(RunPresenter::series($series->fresh('coordinator')), 201);
     }
 
     /**
@@ -260,9 +264,12 @@ class AppSeriesController extends Controller
             return $bad;
         }
 
-        if ($request->has('venueId') && ($bad = $this->checkVenue($club, $request->input('venueId')))) {
+        if (($request->has('venueId') && ($bad = $this->checkVenue($club, $request->input('venueId'))))
+            || ($request->has('coordinatorMemberId') && ($bad = $this->checkCoordinator($club, $request->input('coordinatorMemberId'))))) {
             return $bad;
         }
+
+        $previousCoordinatorId = $series->coordinator_member_id;
 
         foreach (self::FIELDS as $key => $column) {
             if ($request->has($key)) {
@@ -277,9 +284,9 @@ class AppSeriesController extends Controller
         }
 
         $series->save();
-        $generator->generateForSeries($series->fresh());
+        $generator->generateForSeries($series->fresh(), null, $previousCoordinatorId);
 
-        return response()->json(RunPresenter::series($series->fresh()));
+        return response()->json(RunPresenter::series($series->fresh('coordinator')));
     }
 
     /**

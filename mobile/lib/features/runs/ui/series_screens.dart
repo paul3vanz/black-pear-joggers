@@ -8,6 +8,7 @@ import '../../membership/ui/membership_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../data/runs_repository.dart';
 import '../data/session_changes.dart';
+import '../../groups/ui/member_picker.dart';
 import '../logic/run_modes.dart';
 import 'form_fields.dart';
 import 'run_format.dart';
@@ -146,6 +147,8 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
   late bool _usesRoutes = widget.series?.usesRoutes ?? true;
   late bool _countsForAchievements =
       widget.series?.countsForAchievements ?? true;
+  late String? _coordinatorId = widget.series?.coordinatorMemberId;
+  late String? _coordinatorName = widget.series?.coordinatorName;
   bool _saving = false;
 
   @override
@@ -160,6 +163,19 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
 
   String? _nullIfEmpty(TextEditingController c) =>
       c.text.trim().isEmpty ? null : c.text.trim();
+
+  Future<void> _pickCoordinator() async {
+    final pick = await showMemberPicker(
+      context,
+      title: 'Coordinator',
+      noneLabel: 'No coordinator',
+    );
+    if (pick == null || !mounted) return;
+    setState(() {
+      _coordinatorId = pick.member?.memberId;
+      _coordinatorName = pick.member?.displayName;
+    });
+  }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -190,6 +206,7 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
               countsForAchievements: _countsForAchievements,
               cmsSlug: _nullIfEmpty(_slug),
               imageUrl: _nullIfEmpty(_imageUrl),
+              coordinatorMemberId: _coordinatorId,
             )
           : repo.updateSeries(
               clubId,
@@ -208,6 +225,7 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
               countsForAchievements: _countsForAchievements,
               cmsSlug: _nullIfEmpty(_slug),
               imageUrl: _nullIfEmpty(_imageUrl),
+              coordinatorMemberId: _coordinatorId,
             ),
       success: existing == null ? 'Series added' : 'Series updated',
     );
@@ -352,6 +370,16 @@ class _SeriesFormState extends ConsumerState<_SeriesForm> {
                 value: _groupMode,
                 modes: seriesGroupModes,
                 onChanged: (v) => setState(() => _groupMode = v),
+              ),
+              formGap,
+              CoordinatorTile(
+                name: _coordinatorName,
+                onPick: _pickCoordinator,
+                helperText: _groupMode == 'single'
+                    ? 'The coach. Runs in this series with a coordinator '
+                          "don't ask for leaders. Can also add groups."
+                    : 'Set on every run in this series. Can add routes and '
+                          'groups for them.',
               ),
               if (_groupMode != 'routes' && !isEventLikeMode(_groupMode))
                 UsesRoutesSwitch(

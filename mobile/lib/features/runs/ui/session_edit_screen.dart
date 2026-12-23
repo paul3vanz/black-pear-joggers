@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/ui/admin_only.dart';
 import '../../membership/ui/membership_providers.dart';
 import '../../../core/db/app_database.dart';
 import '../data/runs_repository.dart';
@@ -256,7 +255,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
               ),
               formGap,
               if (editing && ref.watch(canManageRunsProvider)) ...[
-                _CoordinatorTile(
+                CoordinatorTile(
                   name: _coordinatorName,
                   onPick: _pickCoordinator,
                 ),
@@ -353,32 +352,4 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
       ),
     );
   }
-}
-
-/// "Coordinator: Jo Bloggs" with a button to change it. The coordinator can
-/// add routes and groups for the run (most useful for `routes` sessions).
-class _CoordinatorTile extends StatelessWidget {
-  const _CoordinatorTile({required this.name, required this.onPick});
-
-  final String? name;
-  final VoidCallback onPick;
-
-  @override
-  Widget build(BuildContext context) => InputDecorator(
-    decoration: const InputDecoration(
-      labelText: 'Coordinator',
-      helperText: 'Can add routes and groups for this run.',
-      border: OutlineInputBorder(),
-    ),
-    child: Row(
-      children: [
-        Expanded(child: Text(name ?? 'No coordinator')),
-        const AdminBadge(),
-        TextButton(
-          onPressed: onPick,
-          child: Text(name == null ? 'Choose' : 'Change'),
-        ),
-      ],
-    ),
-  );
 }

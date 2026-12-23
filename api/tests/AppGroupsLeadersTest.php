@@ -212,7 +212,9 @@ class AppGroupsLeadersTest extends AppGroupsBase
     public function testSingleModeNeedsALeaderButRoutesAndOpenStayActive()
     {
         foreach (['single' => 'needs_leader', 'routes' => 'active', 'open' => 'active'] as $mode => $expected) {
-            $s = $this->session(['group_mode' => $mode, 'date' => $mode === 'single' ? '2026-10-13' : ($mode === 'routes' ? '2026-10-14' : '2026-10-15')]);
+            // No coordinator on the coached session: with one it has its coach (D162, AppCoachedSessionTest).
+            $s = $this->session(['group_mode' => $mode, 'date' => $mode === 'single' ? '2026-10-13' : ($mode === 'routes' ? '2026-10-14' : '2026-10-15')]
+                + ($mode === 'single' ? ['coordinator_member_id' => null] : []));
             $g = $this->group($s, [$this->leaderA]);
 
             [$status, $body] = $this->api('DELETE', "/groups/{$g->id}/leaders/me", 'leaderA');

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ManagesRuns;
-use App\Models\ClubMember;
 use App\Models\ClubSession;
 use App\Models\SessionGroup;
 use App\Models\SessionSeries;
@@ -80,16 +79,6 @@ class AppSessionController extends Controller
         $value = is_string($value) ? trim($value) : null;
 
         return $value === '' ? null : $value;
-    }
-
-    /** 422 unless the id is a live member of this club (or empty). */
-    private function checkCoordinator($club, $memberId)
-    {
-        if ($memberId && !ClubMember::where('club_id', $club->id)->whereKey($memberId)->exists()) {
-            return $this->invalid('coordinatorMemberId', 'coordinatorMemberId does not match a member of this club.');
-        }
-
-        return null;
     }
 
     /**

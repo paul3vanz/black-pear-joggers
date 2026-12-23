@@ -51,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
     : super(driftDatabase(name: databaseNameFor(sub)));
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   /// Diagnostics hook (D100): told about every successful open, with the
   /// from/to versions when it migrated. Set once in `main`; null in tests.
@@ -217,6 +217,12 @@ class AppDatabase extends _$AppDatabase {
       if (from < 17) {
         await m.addColumn(sessions, sessions.countsForAchievements);
         await m.addColumn(sessionSeries, sessionSeries.countsForAchievements);
+      }
+      // v18 (D162): a series can have its own coordinator (the coach, for a
+      // coached session), copied onto the runs it generates.
+      if (from < 18) {
+        await m.addColumn(sessionSeries, sessionSeries.coordinatorMemberId);
+        await m.addColumn(sessionSeries, sessionSeries.coordinatorName);
       }
     },
   );

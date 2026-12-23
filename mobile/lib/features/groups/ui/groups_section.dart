@@ -73,12 +73,22 @@ class GroupsSection extends ConsumerWidget {
     final routes = session.groupMode == 'routes';
     // One group per leader per run (D108): once you lead one, no more offers.
     final ledByMe = groupLedBy(groups, myId);
+    // A coached session whose coordinator is the coach isn't asking anybody
+    // else to lead (D162); the coach themself can still take the group.
+    final coachName = coachNameOf(
+      mode: session.groupMode,
+      coordinatorMemberId: session.coordinatorMemberId,
+      coordinatorName: session.coordinatorName,
+    );
+    final coachedByOther =
+        coachName != null && session.coordinatorMemberId != myId;
     final buttons = _Buttons(
       base: _base,
       showAddRoute: open && ref.watch(canAddRoutesProvider(session)),
       showLead:
           open &&
           ledByMe == null &&
+          !coachedByOther &&
           !(session.groupMode == 'single' && groups.isNotEmpty),
     );
     return Column(
@@ -124,16 +134,32 @@ class GroupsSection extends ConsumerWidget {
                 (myId != null && session.coordinatorMemberId == myId),
             open: open,
           ),
-        if (groups.isEmpty)
+        // A coached session with its coach set just shows who coaches it: no
+        // "nobody has offered" card, nothing to pick (D162).
+        if (groups.isEmpty && coachName != null) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                const Icon(Icons.sports_outlined),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Coached by $coachName',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          buttons,
+        ] else if (groups.isEmpty)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(noGroupsYetText(session.groupMode)),
-                  buttons,
-                ],
+                children: [Text(noGroupsYetText(session.groupMode)), buttons],
               ),
             ),
           )

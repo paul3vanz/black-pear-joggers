@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/ui/admin_only.dart';
 import '../../../core/util/clock_time.dart';
 import '../data/runs_repository.dart';
 import '../data/session_changes.dart';
@@ -163,19 +164,14 @@ class _VenueDropdownState extends ConsumerState<VenueDropdown> {
     if (input == null || !mounted) return;
     final repo = ref.read(runsRepositoryProvider);
     Venue? created;
-    final ok = await runWrite(
-      context,
-      ref,
-      () async {
-        created = await repo.createVenue(
-          widget.clubId,
-          name: input.name,
-          address: input.address,
-        );
-        return created;
-      },
-      success: 'Location added',
-    );
+    final ok = await runWrite(context, ref, () async {
+      created = await repo.createVenue(
+        widget.clubId,
+        name: input.name,
+        address: input.address,
+      );
+      return created;
+    }, success: 'Location added');
     final venue = created;
     if (!ok || venue == null || !mounted) return;
     setState(() => _justAdded = venue);
@@ -434,3 +430,39 @@ Widget saveAction({required bool saving, required VoidCallback onPressed}) =>
 
 /// Today as `yyyy-MM-dd` (device clock).
 String todayString() => localDateString(DateTime.now());
+
+/// "Coordinator: Jo Bloggs" with a button to change it (committee/admin
+/// only). A coordinator can add routes and groups for the run, and for a
+/// coached session is its coach, so nobody is asked to lead it (D162).
+class CoordinatorTile extends StatelessWidget {
+  const CoordinatorTile({
+    super.key,
+    required this.name,
+    required this.onPick,
+    this.helperText = 'Can add routes and groups for this run.',
+  });
+
+  final String? name;
+  final VoidCallback onPick;
+  final String helperText;
+
+  @override
+  Widget build(BuildContext context) => InputDecorator(
+    decoration: InputDecoration(
+      labelText: 'Coordinator',
+      helperText: helperText,
+      helperMaxLines: 3,
+      border: const OutlineInputBorder(),
+    ),
+    child: Row(
+      children: [
+        Expanded(child: Text(name ?? 'No coordinator')),
+        const AdminBadge(),
+        TextButton(
+          onPressed: onPick,
+          child: Text(name == null ? 'Choose' : 'Change'),
+        ),
+      ],
+    ),
+  );
+}

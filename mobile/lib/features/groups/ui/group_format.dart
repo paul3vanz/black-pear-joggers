@@ -152,6 +152,19 @@ String noGroupsYetText(String mode) => mode == 'single'
     ? 'Nobody has offered to coach this session yet.'
     : 'No groups yet. Leaders can offer to lead one.';
 
+/// Who coaches a coached (`single`) session: its coordinator's name, or a
+/// generic label when only the id is cached. Null when it has no coach (or is
+/// not a coached session), meaning it is still waiting for one (D162).
+String? coachNameOf({
+  required String mode,
+  required String? coordinatorMemberId,
+  required String? coordinatorName,
+}) {
+  if (mode != 'single' || coordinatorMemberId == null) return null;
+  final name = coordinatorName?.trim();
+  return name == null || name.isEmpty ? 'the session coordinator' : name;
+}
+
 /// What a group card (and the pick-a-group sheet) shows as its heading.
 ///
 /// - With a pace: the heading is `9:00-9:30/mi · 3 mi` (pace, then distance)

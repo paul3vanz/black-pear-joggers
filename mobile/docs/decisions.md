@@ -1382,3 +1382,17 @@ pace, event-only) is deleted. App-side, `EventCard`'s "Also going" row is no lon
 widget instead of a bare `Wrap` of name chips, so it reads as a person-per-row list — avatar and name on the
 left, pace (or "no pace set") on the right, exactly like a pace group's list — matching the member's explicit ask
 for consistent presentation, not just consistent visibility.
+
+**D162 — A series has a coordinator, and a coached session's coordinator is its coach (2026-12-23).** The Wednesday track
+night is a coached (`single`) session, yet the committee got "Leaders needed" alerts for it, the run page said "Nobody has
+offered to coach this session yet", and the series editor had no way to set a coordinator (only a single run's editor
+did). Three changes. (1) `session_series.coordinator_member_id` (host SQL `api/database/manual/2026_12_series_coordinator.sql`),
+accepted by `POST/PATCH …/series`, returned with `coordinatorName`, and copied by `SessionGenerator` onto each run it
+creates; when the series coordinator is later changed, runs still on the old one (or none) follow it, while a run
+given its own coordinator by hand keeps it, and the hourly regeneration never touches a run's coordinator. Allowed for
+every format, committee/admin only, like the run-level field. (2) `ClubSession::hasCoach()` is a `single` run with a
+coordinator; `expectsLeaders()` is false for it, so its group is never marked `needs_leader`, `RunReminderService` sends no
+leaders-needed alert, and a leader stepping down asks nobody. A coordinator on any other format is only a coordinator.
+(3) App: the series form gets the coordinator picker (Drift v18); a coached run with a coach shows just "Coached by
+<name>" instead of the empty-groups card, hides "Lead a group" from everyone but the coach, and drops out of the committee's
+Leader cover list. A coached run with no coordinator behaves exactly as before.

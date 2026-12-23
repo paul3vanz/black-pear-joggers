@@ -18,6 +18,7 @@ import '../logic/coverage_report.dart';
 import '../logic/spread_target.dart';
 import 'ask_leaders_sheet.dart';
 import 'group_access.dart';
+import 'group_format.dart' show coachNameOf;
 import 'groups_providers.dart';
 import 'pace_spread_list.dart';
 
@@ -28,6 +29,13 @@ const leaderCoverDays = 28;
 /// red gap, an open end or no jog/walk group (D128), or any run with a group
 /// that has no leader or no groups at all.
 bool runNeedsLeaders(Session session, List<Group> groups) {
+  // A coached session with its coach set is not waiting for anybody (D162).
+  final coached = coachNameOf(
+    mode: session.groupMode,
+    coordinatorMemberId: session.coordinatorMemberId,
+    coordinatorName: session.coordinatorName,
+  );
+  if (coached != null) return false;
   final report = buildCoverage(groups: groups, unit: DistUnit.mi);
   if (report.needsLeader.isNotEmpty) return true;
   if (usesSpreadTarget(session.groupMode)) {

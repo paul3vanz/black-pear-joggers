@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Models\ClubMember;
 use App\Models\Venue;
 use Illuminate\Support\Carbon;
 
@@ -37,6 +38,22 @@ trait ManagesRuns
                 'error' => 'validation_failed',
                 'message' => 'venueId does not match a venue of this club.',
                 'errors' => ['venueId' => ['venueId does not match a venue of this club.']],
+            ], 422);
+        }
+
+        return null;
+    }
+
+    /** 422 unless the id is a live member of this club (or empty). */
+    protected function checkCoordinator($club, $memberId)
+    {
+        if ($memberId && !ClubMember::where('club_id', $club->id)->whereKey($memberId)->exists()) {
+            $message = 'coordinatorMemberId does not match a member of this club.';
+
+            return response()->json([
+                'error' => 'validation_failed',
+                'message' => $message,
+                'errors' => ['coordinatorMemberId' => [$message]],
             ], 422);
         }
 

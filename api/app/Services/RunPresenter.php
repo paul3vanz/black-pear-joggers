@@ -62,6 +62,8 @@ class RunPresenter
             'countsForAchievements' => (bool) $series->counts_for_achievements,
             'cmsSlug' => $series->cms_slug,
             'imageUrl' => $series->image_url,
+            'coordinatorMemberId' => $series->coordinator_member_id,
+            'coordinatorName' => $series->coordinator ? $series->coordinator->display_name : null,
             'updatedAt' => NotificationPresenter::time($series->updated_at),
             'deletedAt' => NotificationPresenter::time($series->deleted_at),
         ];

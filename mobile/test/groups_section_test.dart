@@ -1,5 +1,6 @@
 import 'package:bpj/core/db/app_database.dart';
 import 'package:bpj/core/units/dist_unit.dart';
+import 'package:bpj/features/groups/ui/group_format.dart';
 import 'package:bpj/features/runs/ui/session_detail_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -203,9 +204,7 @@ void main() {
         'Other pace groups will be confirmed at the start of the session, so '
         "don't worry if you don't see a suitable group below.";
 
-    testWidgets('shows for paced runs, with or without groups', (
-      tester,
-    ) async {
+    testWidgets('shows for paced runs, with or without groups', (tester) async {
       await pumpDetail(tester, groups: [fast]);
       expect(find.text(note), findsOneWidget);
       await unmount(tester);
@@ -256,6 +255,49 @@ void main() {
         await unmount(tester);
       },
     );
+
+    testWidgets(
+      'a coached session with its coach set says so and asks nobody to lead (D162)',
+      (tester) async {
+        await pumpDetail(
+          tester,
+          groupMode: 'single',
+          coordinator: 'someone-else',
+        );
+        expect(find.text('Coached by the session coordinator'), findsOneWidget);
+        expect(
+          find.text('Nobody has offered to coach this session yet.'),
+          findsNothing,
+        );
+        expect(find.text('Lead a group'), findsNothing);
+        await unmount(tester);
+      },
+    );
+
+    testWidgets(
+      'a coordinator on a paced run is not a coach: it still asks for leaders',
+      (tester) async {
+        await pumpDetail(tester, coordinator: 'someone-else');
+        expect(
+          find.text('No groups yet. Leaders can offer to lead one.'),
+          findsOneWidget,
+        );
+        expect(find.text('Lead a group'), findsOneWidget);
+        await unmount(tester);
+      },
+    );
+
+    test('coachNameOf only names a coach for a coached session', () {
+      String? coach(String mode, String? id, String? name) => coachNameOf(
+        mode: mode,
+        coordinatorMemberId: id,
+        coordinatorName: name,
+      );
+      expect(coach('single', 'm1', 'Jo Bloggs'), 'Jo Bloggs');
+      expect(coach('single', 'm1', '  '), 'the session coordinator');
+      expect(coach('single', null, null), isNull);
+      expect(coach('paced', 'm1', 'Jo Bloggs'), isNull);
+    });
   });
 
   group('edit and delete visibility', () {

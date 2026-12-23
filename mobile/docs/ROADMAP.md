@@ -470,6 +470,12 @@ Decisions D160-D161.
 - [x] Event-group (parkrun/race) attendee names no longer restricted to members of that same event; shown to
       every member like a pace group's list, same masking, same person-per-row layout (D161)
 
+## Update (2026-12-23): coached sessions and series coordinators
+
+Decision D162.
+- [x] Series coordinator (editor, API, generated runs); a coached session with its coordinator set is not "waiting for a leader" (D162)
+  - [ ] Host: run `api/database/manual/2026_12_series_coordinator.sql` (adds `session_series.coordinator_member_id`)
+
 ## Backlog
 
 - PBs and Magic Mile results on the profile (API already has these)

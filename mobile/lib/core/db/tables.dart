@@ -163,6 +163,11 @@ class SessionSeries extends Table {
       boolean().withDefault(const Constant(true))();
   TextColumn get cmsSlug => text().nullable()();
 
+  /// The series' coordinator, copied onto each run it generates (D162). For a
+  /// coached session this is the coach.
+  TextColumn get coordinatorMemberId => text().nullable()();
+  TextColumn get coordinatorName => text().nullable()();
+
   /// Optional banner image URL (D49).
   TextColumn get imageUrl => text().nullable()();
   DateTimeColumn get updatedAt => dateTime()();

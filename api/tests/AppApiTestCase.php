@@ -90,7 +90,9 @@ abstract class AppApiTestCase extends TestCase
             '2026_11_26_090000_add_uses_routes_to_runs.php',
             '2026_11_20_090000_create_member_blocks_and_content_reports_tables.php',
             '2026_11_28_090000_create_achievements_and_check_ins_tables.php',
+            '2026_12_05_090000_add_deleted_at_to_notifications_table.php',
             '2026_12_05_091000_add_counts_for_achievements_to_runs.php',
+            '2026_12_23_090000_add_coordinator_to_session_series.php',
         ]);
 
         // Stand in for the Auth0 verification: the sub comes from a header.

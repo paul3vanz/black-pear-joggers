@@ -473,6 +473,7 @@ class RunsRepository {
     bool countsForAchievements = true,
     String? cmsSlug,
     String? imageUrl, // null clears the series image (D49)
+    String? coordinatorMemberId, // null clears it (D162)
   }) => {
     'title': title,
     'description': description,
@@ -488,6 +489,7 @@ class RunsRepository {
     'countsForAchievements': countsForAchievements,
     'cmsSlug': cmsSlug,
     'imageUrl': imageUrl,
+    'coordinatorMemberId': coordinatorMemberId,
   };
 
   Future<RunSeries> createSeries(
@@ -506,6 +508,7 @@ class RunsRepository {
     bool countsForAchievements = true,
     String? cmsSlug,
     String? imageUrl, // null clears the series image (D49)
+    String? coordinatorMemberId, // null = none (D162)
     String? id,
   }) async => _upsertSeries(
     clubId,
@@ -529,6 +532,7 @@ class RunsRepository {
             countsForAchievements: countsForAchievements,
             cmsSlug: cmsSlug,
             imageUrl: imageUrl,
+            coordinatorMemberId: coordinatorMemberId,
           ),
         },
       ),
@@ -552,6 +556,7 @@ class RunsRepository {
     bool countsForAchievements = true,
     String? cmsSlug,
     String? imageUrl, // null clears the series image (D49)
+    String? coordinatorMemberId, // null clears it (D162)
   }) async => _upsertSeries(
     clubId,
     await guardApi(
@@ -572,6 +577,7 @@ class RunsRepository {
           countsForAchievements: countsForAchievements,
           cmsSlug: cmsSlug,
           imageUrl: imageUrl,
+          coordinatorMemberId: coordinatorMemberId,
         ),
       ),
     ),

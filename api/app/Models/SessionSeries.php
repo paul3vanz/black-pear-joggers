@@ -44,6 +44,7 @@ final class SessionSeries extends Model
         'image_url',
         'uses_routes',
         'counts_for_achievements',
+        'coordinator_member_id',
     ];
 
     protected $casts = [
@@ -76,6 +77,11 @@ final class SessionSeries extends Model
     public function venue()
     {
         return $this->belongsTo(Venue::class)->withTrashed();
+    }
+
+    public function coordinator()
+    {
+        return $this->belongsTo(ClubMember::class, 'coordinator_member_id')->withTrashed();
     }
 
     public function sessions()

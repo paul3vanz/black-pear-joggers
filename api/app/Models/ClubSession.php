@@ -81,10 +81,19 @@ final class ClubSession extends Model
         $this->save();
     }
 
-    /** True when a pace group in this run needs a leader (paced and single group modes). */
+    /**
+     * A coached (`single`) session whose coordinator is its coach (D162): somebody is already
+     * in charge, so nobody is asked to lead it and its group is never "waiting for a leader".
+     */
+    public function hasCoach(): bool
+    {
+        return $this->group_mode === 'single' && $this->coordinator_member_id !== null;
+    }
+
+    /** True when a pace group in this run needs a leader (paced and single group modes, unless it has its coach). */
     public function expectsLeaders(): bool
     {
-        return in_array($this->group_mode, ['paced', 'single'], true);
+        return in_array($this->group_mode, ['paced', 'single'], true) && !$this->hasCoach();
     }
 
     /** True for `events` and `race` runs: groups are events, with no pace, leaders or pace-group notifications. */

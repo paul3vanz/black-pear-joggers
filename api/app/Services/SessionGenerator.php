@@ -15,8 +15,10 @@ use Illuminate\Support\Carbon;
  *
  * Idempotent: a run with nothing to change writes nothing, so `updated_at`
  * (and therefore the app's `?since=` sync) only moves when a row really changes.
- * Detached sessions (edited or cancelled by hand), past sessions, `notes` and
- * `coordinator_member_id` are never touched. A future session that no longer matches
+ * Detached sessions (edited or cancelled by hand), past sessions and `notes` are never
+ * touched. `coordinator_member_id` is copied from the series onto a run when it is created,
+ * and again only when the series' own coordinator has just changed (D162) and the run was
+ * still on the old one; otherwise a run's coordinator is its own. A future session that no longer matches
  * its series but has a group or going/maybe sign-ups is detached instead of deleted.
  * When a series edit moves an existing upcoming run (start time or venue), the people
  * signed up to it are told through RunNotifier; plain creation notifies nobody.
@@ -34,7 +36,7 @@ class SessionGenerator
     /**
      * @return array{created:int, updated:int, restored:int, deleted:int}
      */
-    public function generateForSeries(SessionSeries $series, ?Carbon $today = null): array
+    public function generateForSeries(SessionSeries $series, ?Carbon $today = null, $previousCoordinatorId = false): array
     {
         $tz = $this->timezoneFor($series->club_id);
         $todayYmd = ($today ? $today->copy()->setTimezone($tz) : Carbon::now($tz))->format('Y-m-d');
@@ -61,6 +63,7 @@ class SessionGenerator
                     'club_id' => $series->club_id,
                     'series_id' => $series->id,
                     'occurrence_date' => $date,
+                    'coordinator_member_id' => $series->coordinator_member_id,
                 ]);
                 $stats['created']++;
 
@@ -74,6 +77,14 @@ class SessionGenerator
             $wasTrashed = $session->trashed();
             $movedFrom = ['starts_at' => $session->starts_at ? $session->starts_at->copy() : null, 'venue_id' => $session->venue_id];
             $session->fill($fields);
+
+            // The series coordinator was just changed (D162): runs still on the old one
+            // (or with none) follow it; a run given its own coordinator keeps it.
+            if ($previousCoordinatorId !== false
+                && $previousCoordinatorId !== $series->coordinator_member_id
+                && $session->coordinator_member_id === $previousCoordinatorId) {
+                $session->coordinator_member_id = $series->coordinator_member_id;
+            }
 
             if ($wasTrashed) {
                 $session->restore();

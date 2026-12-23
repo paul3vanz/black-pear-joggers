@@ -225,7 +225,7 @@ class RunReminderService
     /** @return int notifications written */
     private function alertLeaders(Club $club, ClubSession $session, string $tz): int
     {
-        if ($session->group_mode === 'routes' || $session->isEventMode() || $session->isEveryoneMode()) {
+        if ($session->group_mode === 'routes' || $session->isEventMode() || $session->isEveryoneMode() || $session->hasCoach()) {
             return 0;
         }
 
